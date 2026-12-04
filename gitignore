@@ -1,0 +1,22 @@
+# Operating system clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Node (only if you run build-toolbox.mjs inside this folder)
+node_modules/
+npm-debug.log*
+
+# Backups and scratch copies
+*.bak
+*.orig
+*.local.*
+
+# Traffic Watch exports: these hold your own timing data, keep them off GitHub
+traffic-watch-*.csv
