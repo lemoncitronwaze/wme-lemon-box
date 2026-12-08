@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name        WME Lemon Box
 // @namespace   https://greasyfork.org/users/wme-lemon-box
-// @version     1.7.2
-// @description LemonCitron's WME tools in one sidebar tab: RPP Lock Harmonizer v0.10.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, Traffic Watch v0.3.0. Never saves on its own.
+// @version     1.8.0
+// @description LemonCitron's WME tools in one sidebar tab: RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, Traffic Watch v0.3.0. Never saves on its own.
 // @homepageURL https://github.com/lemoncitronwaze/wme-lemon-box
 // @updateURL   https://raw.githubusercontent.com/lemoncitronwaze/wme-lemon-box/main/wme-lemon-box.user.js
 // @downloadURL https://raw.githubusercontent.com/lemoncitronwaze/wme-lemon-box/main/wme-lemon-box.user.js
@@ -17,9 +17,9 @@
 // @run-at      document-end
 // ==/UserScript==
 
-/* WME Lemon Box v1.7.2 — built 2026-12-04 by build-toolbox.mjs. Do not edit by hand:
+/* WME Lemon Box v1.8.0 — built 2026-12-07 by build-toolbox.mjs. Do not edit by hand:
  * edit the standalone script, then rebuild. Contents:
- *   - RPP Lock Harmonizer v0.10.0  (wme-rpp-lock-harmonizer.user.js)
+ *   - RPP Lock Harmonizer v0.11.0  (wme-rpp-lock-harmonizer.user.js)
  *   - RA to Standard Road v0.2.0  (wme-ra-to-standard-road.user.js)
  *   - Route Callouts v0.3.1  (wme-route-callouts.user.js)
  *   - Traffic Watch v0.3.0  (wme-traffic-watch.user.js)
@@ -31,8 +31,8 @@ const LEMONBOX = (function () {
   'use strict';
   const TB_ID = 'wme-lemon-box';
   const TB_NAME = 'Lemon Box';
-  const TB_VERSION = '1.7.2';
-  const MODULES = [{"id":"wme-rpp-lock-harmonizer","name":"RPP Lock Harmonizer","version":"0.10.0"},{"id":"wme-ra-to-standard-road","name":"RA to Standard Road","version":"0.2.0"},{"id":"wme-route-callouts","name":"Route Callouts","version":"0.3.1"},{"id":"wme-traffic-watch","name":"Traffic Watch","version":"0.3.0"}];
+  const TB_VERSION = '1.8.0';
+  const MODULES = [{"id":"wme-rpp-lock-harmonizer","name":"RPP Lock Harmonizer","version":"0.11.0"},{"id":"wme-ra-to-standard-road","name":"RA to Standard Road","version":"0.2.0"},{"id":"wme-route-callouts","name":"Route Callouts","version":"0.3.1"},{"id":"wme-traffic-watch","name":"Traffic Watch","version":"0.3.0"}];
   const OPEN_KEY = 'wme-lemon-box-open';
   // The page's own window. With any @grant, Tampermonkey's `window` is a sandbox wrapper.
   const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
@@ -126,16 +126,26 @@ const LEMONBOX = (function () {
 })();
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// TOOL: RPP Lock Harmonizer v0.10.0  — verbatim from wme-rpp-lock-harmonizer.user.js (header removed)
+// TOOL: RPP Lock Harmonizer v0.11.0  — verbatim from wme-rpp-lock-harmonizer.user.js (header removed)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
 
-/* How it works (v0.10.0)
+/* How it works (v0.11.0)
+ * v0.11.0: entry points. With "Check for RPPs with no entry point" on (default), every scan also
+ *   lists RPPs that have no entry point (navigation point marked as an entry). For each one it
+ *   looks for the nearest loaded drivable segment named like the RPP's address street (primary
+ *   or alternate name) and proposes a point on it, at least 5 m in from either end of that
+ *   segment so it does not sit on a junction. With "Add one on the address street" ticked, the
+ *   Lock button (and Auto-apply) also adds that entry point (official SDK,
+ *   replaceNavigationPoints; existing exit points are kept). Not proposed, listed to fix by hand:
+ *   no street in the address, no segment with that name loaded nearby, or the nearest one is
+ *   further than the distance limit (default 50 m). Unapproved, ad-locked and no-permission RPPs
+ *   are never edited. Each RPP can take two edits (lock + entry point); the edit cap counts both.
  * Settings (remembered between sessions):
  *  - Lock to: the level to apply, default L3 (Canada RPP standard). Only levels up to your own
  *    rank are offered. "L3" below means whichever level you picked.
- *  - Auto-lock: skips the Lock button. Screen mode locks straight after the scan; area mode
- *    locks each screen while it is there. The log is the same either way.
+ *  - Auto-apply (was Auto-lock): skips the button. Screen mode fixes straight after the scan;
+ *    area mode fixes each screen while it is there. The log is the same either way.
  * Two scan modes:
  *  - Current screen: checks the RPPs whose point is inside the visible map.
  *  - Area: pick an AM area from the list. WME only fetches managed areas while its Area
@@ -186,7 +196,7 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
 
   const SCRIPT_ID = 'wme-rpp-lock-harmonizer';
   const SCRIPT_NAME = 'RPP Lock Harmonizer';
-  const VERSION = '0.10.0';
+  const VERSION = '0.11.0';
   const DEFAULT_TARGET = 2;       // 0-based: 2 = L3 (Canada RPP standard)
   const SETTINGS_KEY = 'wme-rpp-lock-harmonizer-settings';
   let target = DEFAULT_TARGET;    // 0-based lock to apply; changeable in the tab
@@ -202,6 +212,12 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
   const DEFAULT_EDIT_CAP = 100;   // pause locking at this many unsaved edits
   let editCap = DEFAULT_EDIT_CAP;
   let autoSave = false;           // save at the cap instead of waiting for the user
+  let checkEntry = true;          // list RPPs with no entry point
+  let addEntry = false;           // add the missing entry point on the address street
+  const DEFAULT_SNAP_M = 50, MAX_SNAP_M = 200;
+  let snapMax = DEFAULT_SNAP_M;   // the address street must be this close (m) for a proposal
+  const END_MARGIN_M = 5;         // keep proposed entry points this far in from segment ends
+  const NON_ROAD = new Set([5, 10, 15, 16, 18, 19]); // trail, boardwalk, ferry, stairway, railroad, runway
   const LOAD_TIMEOUT_MS = 8000;   // max wait for WME to load data after each move
   const AM_LOAD_TIMEOUT_MS = 4000; // shorter wait while searching for managed areas
   const SETTLE_MS = 300;          // short pause after data arrives
@@ -212,7 +228,8 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
     const V = sdk.DataModel.Venues;
 
     let ui = {};
-    let candidates = [];      // venue IDs to lock
+    let candidates = [];      // venue IDs to fix (lock and/or entry point)
+    let plans = {};           // venue ID -> { lock: bool, ep: proposal | null }
     let tileOf = {};          // area mode: venue ID -> tile index it was seen on
     let tiles = [];           // area mode: [{ lon, lat }] screen centres
     let scanZoom = null;      // area mode: zoom used for the scan
@@ -274,17 +291,25 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
         if (typeof s.zoomOnPick === 'boolean') zoomOnPick = s.zoomOnPick;
         if (Number.isInteger(s.editCap) && s.editCap >= 1) editCap = Math.min(s.editCap, MAX_EDIT_CAP);
         autoSave = !!s.autoSave;
+        if (typeof s.checkEntry === 'boolean') checkEntry = s.checkEntry;
+        addEntry = !!s.addEntry;
+        if (Number.isFinite(s.snapMax) && s.snapMax >= 5 && s.snapMax <= MAX_SNAP_M) snapMax = s.snapMax;
         if (typeof s.secPerScreen === 'number' && s.secPerScreen > 0 && s.secPerScreen < 120) secPerScreen = s.secPerScreen;
       } catch (e) { /* defaults */ }
     }
     function saveSettings() {
       try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ target, autoLock, rppZoom, amZoom, zoomOnPick, secPerScreen, editCap, autoSave }));
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ target, autoLock, rppZoom, amZoom, zoomOnPick, secPerScreen, editCap, autoSave, checkEntry, addEntry, snapMax }));
       } catch (e) { /* */ }
     }
 
-    // Can this snapshot be uplocked right now?
-    const isLockable = v => v.lockRank < target && v.approved !== false && !v.isAdLocked && v.canEdit;
+    // Can this snapshot be edited at all / uplocked / given an entry point right now?
+    const editable = v => v.approved !== false && !v.isAdLocked && v.canEdit;
+    const isLockable = v => v.lockRank < target && editable(v);
+    const epFixable = v => checkEntry && addEntry && !v.hasEntry && !!(v.ep && v.ep.point) && editable(v);
+    const planOf = v => ({ lock: isLockable(v), ep: epFixable(v) ? v.ep : null });
+    const needsFix = v => isLockable(v) || epFixable(v);
+    const editsFor = id => { const p = plans[id] || {}; return (p.lock ? 1 : 0) + (p.ep ? 1 : 0) || 1; };
 
     function userRank() {
       try { const i = sdk.State.getUserInfo(); if (i && typeof i.rank === 'number') return i.rank; } catch (e) { /* */ }
@@ -350,6 +375,95 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
 
     function canEdit(id) { try { return V.hasPermissions({ venueId: id }); } catch (e) { return false; } }
 
+    // ---------- entry points ----------
+    const hasEntry = v => (v.navigationPoints || []).some(n => n && n.isEntry);
+    const normName = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+    function addressStreet(id) {
+      try { const a = V.getAddress({ venueId: id }); return (a && a.street && a.street.name) || ''; }
+      catch (e) { return ''; }
+    }
+
+    // Loaded drivable segments with their street names (primary + alternates), for snapping.
+    // Built at most once per screen (see lazy()).
+    function segmentIndex() {
+      let segs = [];
+      try { segs = sdk.DataModel.Segments.getAll(); } catch (e) { return []; }
+      const names = new Map();
+      const nameOf = sid => {
+        if (!names.has(sid)) {
+          let n = '';
+          try { const st = sdk.DataModel.Streets.getById({ streetId: sid }); n = normName(st && st.name); } catch (e) { /* */ }
+          names.set(sid, n);
+        }
+        return names.get(sid);
+      };
+      return segs
+        .filter(s => s.geometry && s.geometry.coordinates && s.isDrivable !== false && !NON_ROAD.has(s.roadType))
+        .map(s => ({
+          id: s.id,
+          coords: s.geometry.coordinates,
+          names: new Set([s.primaryStreetId, ...(s.alternateStreetIds || [])]
+            .filter(x => x !== null && x !== undefined).map(nameOf).filter(Boolean)),
+        }));
+    }
+    const lazy = f => { let c = null; return () => c || (c = f()); };
+
+    // Local metres around point p (fine over the few hundred metres used here).
+    const kxAt = p => 111320 * Math.cos((p[1] * Math.PI) / 180);
+    const toXY = (p, q) => [(q[0] - p[0]) * kxAt(p), (q[1] - p[1]) * 110540];
+    const fromXY = (p, xy) => [p[0] + xy[0] / kxAt(p), p[1] + xy[1] / 110540];
+
+    // Closest point of a line to p: distance, how far along the line it is, and the line in metres.
+    function nearestOnLine(p, coords) {
+      const pts = coords.map(c => toXY(p, c));
+      let best = null, run = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+        const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy, len = Math.sqrt(len2);
+        const t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+        const d = Math.hypot(ax + t * dx, ay + t * dy);
+        if (!best || d < best.dist) best = { dist: d, along: run + t * len };
+        run += len;
+      }
+      return best ? { ...best, total: run, pts } : null;
+    }
+    function xyAlong(pts, s) {
+      let run = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const len = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        if (run + len >= s && len > 0) {
+          const t = (s - run) / len;
+          return [pts[i][0] + t * (pts[i + 1][0] - pts[i][0]), pts[i][1] + t * (pts[i + 1][1] - pts[i][1])];
+        }
+        run += len;
+      }
+      return pts[pts.length - 1];
+    }
+
+    // Where the missing entry point would go: on the nearest loaded segment named like the
+    // address street, kept END_MARGIN_M in from the segment's ends (so it does not land on a
+    // junction, where the cross street is just as close). Returns { point, dist, street, segId }
+    // or { issue } when it should be placed by hand.
+    function proposeEntry(id, p, segIdx) {
+      const street = addressStreet(id);
+      if (!street) return { issue: 'no street in the address' };
+      const want = normName(street);
+      let best = null;
+      for (const s of segIdx) {
+        if (!s.names.has(want)) continue;
+        const n = nearestOnLine(p, s.coords);
+        if (n && (!best || n.dist < best.n.dist)) best = { s, n };
+      }
+      if (!best) return { issue: `no ${street} segment loaded nearby`, street };
+      if (best.n.dist > snapMax) return { issue: `nearest ${street} segment is ${Math.round(best.n.dist)} m away (limit ${snapMax} m)`, street };
+      const { total, pts } = best.n;
+      const along = total > 2 * END_MARGIN_M
+        ? Math.min(Math.max(best.n.along, END_MARGIN_M), total - END_MARGIN_M)
+        : total / 2;
+      return { point: fromXY(p, xyAlong(pts, along)), dist: best.n.dist, street, segId: best.s.id };
+    }
+
     // Move the map and wait until WME has fetched the data for the new view (or time out).
     async function panTo(lon, lat, zoomLevel, timeoutMs = LOAD_TIMEOUT_MS) {
       const loaded = sdk.Events.once({ eventName: 'wme-map-data-loaded' }).then(() => 'loaded');
@@ -402,8 +516,21 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
         else under.push(v);
       }
 
+      // Entry points: missing ones split into "can be added here" and "fix by hand".
+      const noEntry = checkEntry ? rpps.filter(v => !v.hasEntry) : [];
+      const epAuto = noEntry.filter(v => v.ep && v.ep.point && editable(v));
+      const epAutoIds = new Set(epAuto.map(v => v.id));
+      const epManual = noEntry.filter(v => !epAutoIds.has(v.id));
+      const epWhy = v => (!editable(v)
+        ? (v.approved === false ? 'pending approval (PUR)' : v.isAdLocked ? 'ad-locked' : 'no edit permission')
+        : (v.ep && v.ep.issue) || 'no position for the RPP');
+
       logLine(headline, { bold: true });
       logLine(`RPPs found: ${rpps.length}`);
+      if (checkEntry) {
+        logLine(`No entry point: ${noEntry.length}`
+          + (noEntry.length ? ` (on the address street within ${snapMax} m: ${epAuto.length}, fix by hand: ${epManual.length})` : ''));
+      }
       logLine(`Already ${L(target)} or higher (left alone): ${atOrAbove.length}`);
       logLine(`Under ${L(target)} and lockable: ${under.length}`);
       const byRank = {};
@@ -426,27 +553,57 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
         list.forEach(v => logRpp(v.id, `${L(v.lockRank)}  ${v.address}`, '#b36b00'));
       }
 
-      candidates = under.map(v => v.id);
+      if (epAuto.length) {
+        logLine('');
+        logLine(addEntry
+          ? (autoLock ? 'No entry point — added on the address street (see result below):' : 'No entry point — will be added on the address street:')
+          : 'No entry point — could go on the address street (tick "Add one on the address street" to add):', { bold: true });
+        epAuto.forEach(v => logRpp(v.id, `→ ${v.ep.street}, ${Math.round(v.ep.dist)} m  ${v.address}`));
+      }
+      if (epManual.length) {
+        logLine('');
+        logLine(`No entry point — fix by hand: ${epManual.length}`, { bold: true, color: '#b36b00' });
+        epManual.forEach(v => logRpp(v.id, `${epWhy(v)}  ${v.address}`, '#b36b00'));
+      }
+
+      plans = {};
+      for (const v of rpps) if (needsFix(v)) plans[v.id] = planOf(v);
+      candidates = Object.keys(plans);
       if (autoLock) return;
       if (candidates.length) {
         ui.lock.disabled = false;
-        ui.lock.textContent = `Lock ${candidates.length} RPP${plural(candidates.length)} to ${L(target)}`;
-        setStatus('Review the list, then click the Lock button.');
+        ui.lock.textContent = fixLabel();
+        setStatus('Review the list, then click the button below the settings.');
       } else {
-        setStatus(rpps.length ? 'Nothing to uplock.' : 'No RPPs found.');
+        setStatus(!rpps.length ? 'No RPPs found.' : noEntry.length ? 'Nothing to change automatically; see the list to fix by hand.' : 'Nothing to change.');
       }
     }
 
-    function snapshot(v) {
-      return {
+    // Button text for what the next run will do.
+    function fixLabel() {
+      const nLock = candidates.filter(id => plans[id] && plans[id].lock).length;
+      const nEp = candidates.filter(id => plans[id] && plans[id].ep).length;
+      if (nLock && nEp) return `Fix ${candidates.length} RPP${plural(candidates.length)} (lock to ${L(target)}: ${nLock}, entry points: ${nEp})`;
+      if (nEp) return `Add ${nEp} entry point${plural(nEp)}`;
+      return `Lock ${nLock} RPP${plural(nLock)} to ${L(target)}`;
+    }
+
+    // segIdx: a function giving the segment index for the screen the RPP is on (built lazily).
+    function snapshot(v, segIdx) {
+      const s = {
         id: v.id, lockRank: v.lockRank, approved: v.approved, isAdLocked: v.isAdLocked,
-        canEdit: canEdit(v.id), address: addressOf(v.id),
+        canEdit: canEdit(v.id), address: addressOf(v.id), hasEntry: hasEntry(v), ep: null,
       };
+      if (checkEntry && !s.hasEntry) {
+        const p = pointOf(v);
+        s.ep = p ? proposeEntry(v.id, p, segIdx()) : { issue: 'no position for the RPP' };
+      }
+      return s;
     }
 
     function resetForScan() {
       clearLog();
-      candidates = []; tileOf = {}; tiles = []; scanZoom = null;
+      candidates = []; plans = {}; tileOf = {}; tiles = []; scanZoom = null;
       ui.lock.disabled = true;
       ui.lock.textContent = `Lock to ${L(target)}`;
       scanIsStale = false;
@@ -472,6 +629,7 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       ui.areaFilter.disabled = on; ui.zoomPick.disabled = on; ui.amZoom.disabled = on;
       ui.target.disabled = on; ui.auto.disabled = on; ui.zoom.disabled = on;
       ui.cap.disabled = on; ui.autoSaveBox.disabled = on;
+      ui.epCheck.disabled = on; ui.epAdd.disabled = on || !checkEntry; ui.snap.disabled = on || !checkEntry;
     }
 
     // ---------- screen scan ----------
@@ -479,7 +637,8 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       resetForScan();
       if (!rankOk()) return;
       const ext = sdk.Map.getMapExtent();
-      const rpps = V.getAll().filter(v => v.isResidential && (p => p && inBox(p, ext))(pointOf(v))).map(snapshot);
+      const segIdx = lazy(segmentIndex);
+      const rpps = V.getAll().filter(v => v.isResidential && (p => p && inBox(p, ext))(pointOf(v))).map(v => snapshot(v, segIdx));
       if (!rpps.length) {
         logLine('No RPPs on screen.');
         const z = sdk.Map.getZoomLevel();
@@ -605,7 +764,8 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       const autoResults = newResults();
       let timeouts = 0, visitedCount = 0;
       const prog = progressStart('Scanning', tiles.length);
-      const counts = () => `${found.size} RPPs found${autoLock ? `, ${autoResults.done.length} uplocked` : ''}`;
+      const counts = () => `${found.size} RPPs found${autoLock ? `, ${autoResults.done.length} uplocked` : ''}`
+        + (autoLock && addEntry ? `, ${autoResults.ep.length} entry points added` : '');
       busy(true);
       setStatus('Scanning… click Stop to cancel.');
       try {
@@ -615,16 +775,18 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
           const res = await panTo(tiles[i].lon, tiles[i].lat, scanZoom);
           visitedCount = i + 1;
           if (res === 'timeout') timeouts++;
+          const segIdx = lazy(segmentIndex);
           for (const v of V.getAll()) {
             if (!v.isResidential || found.has(v.id)) continue;
             const p = pointOf(v);
             if (!p || !inArea(p, area)) continue;
-            const snap = snapshot(v);
+            const snap = snapshot(v, segIdx);
             found.set(v.id, snap);
             tileOf[v.id] = i;
-            if (autoLock && isLockable(snap)) {
-              if (!(await waitForRoom(prog))) break;
-              lockOne(v.id, autoResults);
+            if (autoLock && needsFix(snap)) {
+              plans[v.id] = planOf(snap);
+              if (!(await waitForRoom(prog, editsFor(v.id)))) break;
+              fixOne(v.id, autoResults);
             }
           }
         }
@@ -649,7 +811,7 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       if (autoLock) {
         candidates = [];
         logLine('');
-        logLine('Auto-lock result', { bold: true });
+        logLine('Auto-apply result', { bold: true });
         reportLockResults(autoResults);
       }
     }
@@ -658,12 +820,14 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
     function unsavedCount() {
       try { return sdk.Editing.getUnsavedChangesCount(); } catch (e) { return 0; }
     }
-    const capRoom = () => unsavedCount() < editCap;
+    // Room for `need` more edits (an RPP can take two: lock + entry point)?
+    const capRoom = (need = 1) => unsavedCount() + Math.min(need, editCap) <= editCap;
 
-    // Before each lock: if WME is at the cap, save (if allowed) or wait for the user to save.
+    // Before each RPP: if WME is at the cap, save (if allowed) or wait for the user to save.
     // Returns false if the user pressed Stop while waiting.
-    async function waitForRoom(prog) {
-      if (capRoom()) return true;
+    async function waitForRoom(prog, need = 1) {
+      const capRoom1 = () => capRoom(need);
+      if (capRoom1()) return true;
       const t0 = Date.now();
       let firstNotice = true;
       if (autoSave) {
@@ -675,7 +839,7 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
           logLine(`Automatic save failed (${e.message || e}). Waiting for you to save.`, { color: '#c62828' });
         }
       }
-      while (!capRoom() && !abort) {
+      while (!capRoom1() && !abort) {
         if (firstNotice) {
           logLine(`Paused at the edit cap (${unsavedCount()} unsaved edits). Waiting for a save…`, { color: '#b36b00' });
           firstNotice = false;
@@ -686,48 +850,75 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       if (prog) prog.paused += Date.now() - t0;
       if (!abort) {
         if (!firstNotice || autoSave) logLine(`Saved — continuing (${unsavedCount()} unsaved edits).`, { color: '#1a7f37' });
-        setStatus(prog ? `${prog.label}… click Stop to cancel.` : 'Locking…');
+        setStatus(prog ? `${prog.label}… click Stop to cancel.` : 'Working…');
       }
       return !abort;
     }
 
     // ---------- lock ----------
-    function lockOne(id, results) {
+    // Apply this RPP's plan (uplock and/or add the entry point). Returns false if not loaded.
+    function fixOne(id, results) {
       const v = V.getById({ venueId: id });
       if (!v) return false; // not loaded
-      if (v.lockRank >= target) { results.changed.push([id, `already ${L(v.lockRank)}`]); return true; }
-      const from = v.lockRank;
-      try {
-        V.updateVenue({ venueId: id, lockRank: target });
-        const after = V.getById({ venueId: id });
-        if (after && after.lockRank === target) results.done.push([id, from]);
-        else results.failed.push([id, `lock reads ${after ? L(after.lockRank) : '?'} after update`]);
-      } catch (e) {
-        results.failed.push([id, e.message || String(e)]);
+      const plan = plans[id] || { lock: true, ep: null };
+      if (plan.lock) {
+        if (v.lockRank >= target) results.changed.push([id, `already ${L(v.lockRank)}`]);
+        else {
+          const from = v.lockRank;
+          try {
+            V.updateVenue({ venueId: id, lockRank: target });
+            const after = V.getById({ venueId: id });
+            if (after && after.lockRank === target) results.done.push([id, from]);
+            else results.failed.push([id, `lock reads ${after ? L(after.lockRank) : '?'} after update`]);
+          } catch (e) {
+            results.failed.push([id, `lock: ${e.message || String(e)}`]);
+          }
+        }
+      }
+      if (plan.ep) {
+        const cur = V.getById({ venueId: id }) || v;
+        if (hasEntry(cur)) results.changed.push([id, 'has an entry point now']);
+        else {
+          const existing = cur.navigationPoints || [];
+          try {
+            V.replaceNavigationPoints({
+              venueId: id,
+              navigationPoints: [...existing, {
+                point: { type: 'Point', coordinates: plan.ep.point },
+                isEntry: true, isExit: true, isPrimary: !existing.some(n => n && n.isPrimary),
+              }],
+            });
+            const after = V.getById({ venueId: id });
+            if (after && hasEntry(after)) results.ep.push([id, plan.ep]);
+            else results.failed.push([id, 'entry point missing after update']);
+          } catch (e) {
+            results.failed.push([id, `entry point: ${e.message || String(e)}`]);
+          }
+        }
       }
       return true;
     }
 
-    const newResults = () => ({ done: [], changed: [], failed: [], missing: [] });
+    const newResults = () => ({ done: [], ep: [], changed: [], failed: [], missing: [] });
 
     async function lockAll() {
       if (!candidates.length) return;
       abort = false;
       const results = newResults();
       logLine('');
-      logLine(`Lock run — ${new Date().toLocaleString()}`, { bold: true });
-      if (scanIsStale) logLine('Note: the map moved after the scan. Only the scanned RPPs are being locked.', { color: '#b36b00' });
+      logLine(`Run — ${new Date().toLocaleString()}`, { bold: true });
+      if (scanIsStale) logLine('Note: the map moved after the scan. Only the scanned RPPs are being changed.', { color: '#b36b00' });
 
       const todo = candidates.slice();
       candidates = []; // so busy() keeps the Lock button disabled during the run
       busy(true);
-      setStatus('Locking… click Stop to cancel.');
+      setStatus('Working… click Stop to cancel.');
       try {
-        // 1. Lock everything WME still has loaded (pausing at the edit cap).
+        // 1. Fix everything WME still has loaded (pausing at the edit cap).
         const pending = [];
         for (let i = 0; i < todo.length; i++) {
-          if (abort || !(await waitForRoom(null))) { results.missing.push(...todo.slice(i)); break; }
-          if (!lockOne(todo[i], results)) pending.push(todo[i]);
+          if (abort || !(await waitForRoom(null, editsFor(todo[i])))) { results.missing.push(...todo.slice(i)); break; }
+          if (!fixOne(todo[i], results)) pending.push(todo[i]);
         }
 
         // 2. Area mode: revisit the screens of any RPPs WME has dropped (e.g. after a save).
@@ -736,23 +927,23 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
           pending.forEach(id => { (byTile[tileOf[id]] = byTile[tileOf[id]] || []).push(id); });
           const tileIdx = Object.keys(byTile).map(Number).sort((a, b) => a - b);
           const startCenter = sdk.Map.getMapCenter(), startZoom = sdk.Map.getZoomLevel();
-          const prog = progressStart('Locking (reloading screens)', tileIdx.length);
-          setStatus('Reloading the screens of RPPs WME has dropped, to lock them…');
+          const prog = progressStart('Working (reloading screens)', tileIdx.length);
+          setStatus('Reloading the screens of RPPs WME has dropped, to fix them…');
           try {
             outer:
             for (let k = 0; k < tileIdx.length; k++) {
               if (abort) { tileIdx.slice(k).forEach(t => results.missing.push(...byTile[t])); break; }
-              progressUpdate(prog, k, `${results.done.length} uplocked`);
+              progressUpdate(prog, k, `${results.done.length} uplocked, ${results.ep.length} entry points`);
               const t = tiles[tileIdx[k]];
               await panTo(t.lon, t.lat, scanZoom);
               const ids = byTile[tileIdx[k]];
               for (let j = 0; j < ids.length; j++) {
-                if (!(await waitForRoom(prog))) {
+                if (!(await waitForRoom(prog, editsFor(ids[j])))) {
                   results.missing.push(...ids.slice(j));
                   tileIdx.slice(k + 1).forEach(t2 => results.missing.push(...byTile[t2]));
                   break outer;
                 }
-                if (!lockOne(ids[j], results)) results.missing.push(ids[j]);
+                if (!fixOne(ids[j], results)) results.missing.push(ids[j]);
               }
             }
           } finally {
@@ -774,12 +965,16 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
         logLine(`Uplocked to ${L(target)}: ${results.done.length}`, { bold: true, color: '#1a7f37' });
         results.done.forEach(([id, from]) => logRpp(id, `${L(from)} -> ${L(target)}  ${addressOf(id)}`, '#1a7f37'));
       }
+      if (results.ep.length) {
+        logLine(`Entry points added: ${results.ep.length}`, { bold: true, color: '#1a7f37' });
+        results.ep.forEach(([id, ep]) => logRpp(id, `on ${ep.street}, ${Math.round(ep.dist)} m from the pin  ${addressOf(id)}`, '#1a7f37'));
+      }
       if (results.changed.length) {
         logLine(`Not changed (changed since the scan): ${results.changed.length}`, { bold: true, color: '#b36b00' });
         results.changed.forEach(([id, why]) => logRpp(id, why, '#b36b00'));
       }
       if (results.missing.length) {
-        logLine(`${abort ? 'Not locked — stopped before reaching them' : 'Not locked — could not be loaded'}: ${results.missing.length}`, { bold: true, color: '#b36b00' });
+        logLine(`${abort ? 'Not changed — stopped before reaching them' : 'Not changed — could not be loaded'}: ${results.missing.length}`, { bold: true, color: '#b36b00' });
         results.missing.forEach(id => logRpp(id, abort ? 'not reached' : 'not loaded', '#b36b00'));
       }
       if (results.failed.length) {
@@ -789,10 +984,10 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       logLine('');
       logLine('Nothing is saved yet. Review, then save.');
       const left = unsavedCount();
-      setStatus(`${results.done.length} uplocked, ${results.failed.length} failed, ${results.missing.length} ${abort ? 'not reached (stopped)' : 'not loaded'}.`
+      setStatus(`${results.done.length} uplocked, ${results.ep.length} entry point${plural(results.ep.length)} added, ${results.failed.length} failed, ${results.missing.length} ${abort ? 'not reached (stopped)' : 'not loaded'}.`
         + (left ? ` ${left} edit${plural(left)} not saved yet — review and save.` : ' Everything is saved.'));
 
-      candidates = [];
+      candidates = []; plans = {};
       ui.lock.disabled = true;
       ui.lock.textContent = `Lock to ${L(target)}`;
     }
@@ -970,14 +1165,19 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       tabPane.innerHTML = `
         <div style="padding:8px;font-size:13px">
           <h4 style="margin:0 0 6px">${SCRIPT_NAME} <small>v${VERSION}</small></h4>
-          <p style="margin:0 0 8px">Finds RPPs below the lock level and uplocks them. Never downlocks.
-          Nothing is saved: check the log, then save yourself.</p>
+          <p style="margin:0 0 8px">Finds RPPs below the lock level and uplocks them, and RPPs with no entry point.
+          Never downlocks. Nothing is saved: check the log, then save yourself.</p>
           <div style="margin-bottom:6px">
             <label>Lock to <select id="rpplh-target"></select></label>
             <small style="margin-left:4px">(Canada standard: L3)</small>
           </div>
+          <div style="margin-bottom:6px">
+            <label style="display:block"><input type="checkbox" id="rpplh-epcheck"> Check for RPPs with no entry point</label>
+            <label style="display:block;margin-left:18px"><input type="checkbox" id="rpplh-epadd"> Add one on the address street, if within
+              <input type="number" id="rpplh-snap" min="5" max="${MAX_SNAP_M}" step="5" style="width:50px"> m of the pin</label>
+          </div>
           <label style="display:block;margin-bottom:6px">
-            <input type="checkbox" id="rpplh-auto"> Auto-lock (no Lock click needed)
+            <input type="checkbox" id="rpplh-auto"> Auto-apply (no button click needed)
           </label>
           <div style="margin-bottom:6px">
             <label>Pause at <input type="number" id="rpplh-cap" min="1" max="${MAX_EDIT_CAP}" step="10" style="width:60px"> unsaved edits</label>
@@ -1033,6 +1233,7 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
         target: q('#rpplh-target'), auto: q('#rpplh-auto'),
         draw: q('#rpplh-draw'), areaCount: q('#rpplh-areacount'),
         cap: q('#rpplh-cap'), autoSaveBox: q('#rpplh-autosave'),
+        epCheck: q('#rpplh-epcheck'), epAdd: q('#rpplh-epadd'), snap: q('#rpplh-snap'),
         zoom: q('#rpplh-zoom'), progBox: q('#rpplh-prog'), progBar: q('#rpplh-progbar'), progText: q('#rpplh-progtext'),
       };
 
@@ -1054,6 +1255,33 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       ui.zoomPick.checked = zoomOnPick;
       ui.cap.value = String(editCap);
       ui.autoSaveBox.checked = autoSave;
+      ui.epCheck.checked = checkEntry;
+      ui.epAdd.checked = addEntry;
+      ui.snap.value = String(snapMax);
+      const epUi = () => { ui.epAdd.disabled = !checkEntry; ui.snap.disabled = !checkEntry; };
+      epUi();
+      const epChanged = msg => {
+        saveSettings();
+        candidates = []; plans = {};
+        ui.lock.disabled = true;
+        ui.lock.textContent = `Lock to ${L(target)}`;
+        setStatus(`${msg} Scan again.`);
+      };
+      ui.epCheck.addEventListener('change', () => {
+        checkEntry = ui.epCheck.checked;
+        epUi();
+        epChanged(checkEntry ? 'Scans will list RPPs with no entry point.' : 'Entry points will not be checked.');
+      });
+      ui.epAdd.addEventListener('change', () => {
+        addEntry = ui.epAdd.checked;
+        epChanged(addEntry ? `Missing entry points will be added on the address street (within ${snapMax} m).` : 'Missing entry points will only be listed.');
+      });
+      ui.snap.addEventListener('change', () => {
+        const m = parseInt(ui.snap.value, 10);
+        if (!Number.isInteger(m) || m < 5 || m > MAX_SNAP_M) { ui.snap.value = String(snapMax); return; }
+        snapMax = m;
+        epChanged(`Entry points will be proposed when the address street is within ${snapMax} m.`);
+      });
       ui.cap.addEventListener('change', () => {
         const c = parseInt(ui.cap.value, 10);
         if (!Number.isInteger(c) || c < 1) { ui.cap.value = String(editCap); return; }
@@ -1090,7 +1318,7 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       ui.target.addEventListener('change', () => {
         target = Number(ui.target.value);
         saveSettings();
-        candidates = [];
+        candidates = []; plans = {};
         ui.lock.disabled = true;
         ui.lock.textContent = `Lock to ${L(target)}`;
         setStatus(`Lock level set to ${L(target)}. Scan again.`);
@@ -1098,7 +1326,7 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
       ui.auto.addEventListener('change', () => {
         autoLock = ui.auto.checked;
         saveSettings();
-        setStatus(autoLock ? 'Auto-lock on: the next scan locks as it goes.' : 'Auto-lock off: review, then click Lock.');
+        setStatus(autoLock ? 'Auto-apply on: the next scan locks (and adds entry points, if ticked) as it goes.' : 'Auto-apply off: review, then click the button.');
       });
 
       ui.modeScreen.addEventListener('change', updateMode);
