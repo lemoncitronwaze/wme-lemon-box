@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name        WME Lemon Box
 // @namespace   https://greasyfork.org/users/wme-lemon-box
-// @version     1.9.0
-// @description LemonCitron's WME tools in one sidebar tab, each unlocked at the editor rank it needs: Rank Script Guide (Canada) v0.2.0, RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, Traffic Watch v0.3.0. Never saves on its own.
+// @version     1.10.0
+// @description LemonCitron's WME tools in one sidebar tab, each unlocked at the editor rank it needs: Rank Script Guide (Canada) v0.2.1, RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, Traffic Watch v0.3.0. Never saves on its own.
 // @homepageURL https://github.com/lemoncitronwaze/wme-lemon-box
 // @updateURL   https://raw.githubusercontent.com/lemoncitronwaze/wme-lemon-box/main/wme-lemon-box.user.js
 // @downloadURL https://raw.githubusercontent.com/lemoncitronwaze/wme-lemon-box/main/wme-lemon-box.user.js
@@ -17,16 +17,17 @@
 // @run-at      document-end
 // ==/UserScript==
 
-/* WME Lemon Box v1.9.0 — built 2026-12-08 by build-toolbox.mjs. Do not edit by hand:
+/* WME Lemon Box v1.10.0 — built 2026-12-08 by build-toolbox.mjs. Do not edit by hand:
  * edit the standalone script, then rebuild. Contents (unlocked at):
- *   - Rank Script Guide (Canada) v0.2.0  R1+  (wme-rank-script-guide.user.js)
+ *   - Rank Script Guide (Canada) v0.2.1  R1+  (wme-rank-script-guide.user.js)
  *   - RPP Lock Harmonizer v0.11.0  R3+  (wme-rpp-lock-harmonizer.user.js)
  *   - RA to Standard Road v0.2.0  R3+  (wme-ra-to-standard-road.user.js)
  *   - Route Callouts v0.3.1  R2+  (wme-route-callouts.user.js)
  *   - Traffic Watch v0.3.0  R4+  (wme-traffic-watch.user.js)
  * Rank locks come from the Rank Script Guide. Tools above your rank show as locked and never run.
- * "View as" (in the tab) shows Lemon Box as a lower rank would see it, e.g. for a mentee; it takes
- * effect after reloading WME. It can never unlock a tool above your own rank.
+ * "View as" (in the tab) shows Lemon Box as any rank R1-R6 sees it; it takes effect after reloading
+ * WME. Lower: the tools above that rank lock (as a mentee sees it). Higher: that rank's extra tools
+ * show as previews and do not run. Only LemonCitron can view higher with those tools running.
  * Turn off the standalone copies of these tools in Tampermonkey while this is on, or they run twice.
  * Hosted at https://github.com/lemoncitronwaze/wme-lemon-box (Tampermonkey updates from there when the version goes up).
  */
@@ -35,8 +36,9 @@ const LEMONBOX = (function () {
   'use strict';
   const TB_ID = 'wme-lemon-box';
   const TB_NAME = 'Lemon Box';
-  const TB_VERSION = '1.9.0';
-  const MODULES = [{"id":"wme-rank-script-guide","name":"Rank Script Guide (Canada)","version":"0.2.0","minRank":1},{"id":"wme-rpp-lock-harmonizer","name":"RPP Lock Harmonizer","version":"0.11.0","minRank":3},{"id":"wme-ra-to-standard-road","name":"RA to Standard Road","version":"0.2.0","minRank":3},{"id":"wme-route-callouts","name":"Route Callouts","version":"0.3.1","minRank":2},{"id":"wme-traffic-watch","name":"Traffic Watch","version":"0.3.0","minRank":4}];
+  const TB_VERSION = '1.10.0';
+  const OWNER = "LemonCitron";
+  const MODULES = [{"id":"wme-rank-script-guide","name":"Rank Script Guide (Canada)","version":"0.2.1","minRank":1,"what":"This guide. In Lemon Box it also locks each Lemon Box tool until your rank reaches the one listed here"},{"id":"wme-rpp-lock-harmonizer","name":"RPP Lock Harmonizer","version":"0.11.0","minRank":3,"what":"Uplocks RPPs to L3 (Canadian standard) and finds RPPs with no entry point, adding one on the address street (within 50 m by default). You cannot lock above your own rank, so R3 minimum"},{"id":"wme-ra-to-standard-road","name":"RA to Standard Road","version":"0.2.0","minRank":3,"what":"Converts a roundabout to standard roads; turn-restricted segments must be L3"},{"id":"wme-route-callouts","name":"Route Callouts","version":"0.3.1","minRank":2,"what":"Checks turn instructions and announcement distances. Read-only, so safe early"},{"id":"wme-traffic-watch","name":"Traffic Watch","version":"0.3.0","minRank":4,"what":"Live traffic at a complex intersection, to judge whether a junction box is needed"}];
   const OPEN_KEY = 'wme-lemon-box-open';
   const VIEW_KEY = 'wme-lemon-box-view-as';
   // The page's own window. With any @grant, Tampermonkey's `window` is a sandbox wrapper.
@@ -57,22 +59,35 @@ const LEMONBOX = (function () {
     if (r === null) { try { r = PAGE.W.loginManager.user.attributes.rank; } catch (e) { /* */ } }
     return typeof r === 'number' && r >= 0 && r <= 5 ? r + 1 : null;
   }
+  // Signed-in WME username, or '' if it cannot be read.
+  function readUser(sdk) {
+    try { const i = sdk.State.getUserInfo(); if (i && i.userName) return String(i.userName); } catch (e) { /* */ }
+    try { return String(PAGE.W.loginManager.user.getUsername() || ''); } catch (e) { /* */ }
+    try { return String(PAGE.W.loginManager.user.attributes.userName || ''); } catch (e) { /* */ }
+    return '';
+  }
 
   async function buildTab(sdk) {
     const real = readRank(sdk);
+    const isOwner = readUser(sdk).toLowerCase() === OWNER.toLowerCase();
     let viewAs = null;
     try { viewAs = Number(localStorage.getItem(VIEW_KEY)) || null; } catch (e) { /* */ }
-    if (!real || !viewAs || viewAs >= real) viewAs = null;
-    const rank = viewAs || real || 1; // unreadable rank: only the R1 tools run
+    if (!real || !(viewAs >= 1 && viewAs <= 6) || viewAs === real) viewAs = null;
+    // runRank: tools at or below it run. showRank: tools at or below it are shown (run or preview).
+    // Viewing lower locks tools; viewing higher only previews them, except for the owner.
+    const runRank = viewAs && (viewAs < real || isOwner) ? viewAs : (real || 1);
+    const showRank = viewAs || real || 1;
 
     const { tabLabel, tabPane } = await sdk.Sidebar.registerScriptTab();
     tabLabel.textContent = 'Lemon Box';
     tabLabel.title = `${TB_NAME} v${TB_VERSION}`;
-    const open = MODULES.filter(m => m.minRank <= rank).length;
+    const nRun = MODULES.filter(m => m.minRank <= runRank).length;
+    const nPreview = MODULES.filter(m => m.minRank > runRank && m.minRank <= showRank).length;
     const head = document.createElement('div');
     head.style.cssText = 'padding:6px 8px;font-size:11px;color:#666';
     head.textContent = `${TB_NAME} v${TB_VERSION} · ${real ? `You are R${real}` : 'Rank not readable'}`
-      + `${viewAs ? ` · viewing as R${viewAs}` : ''} · ${open} of ${MODULES.length} tools unlocked`;
+      + `${viewAs ? ` · viewing as R${viewAs}` : ''} · ${nRun} of ${MODULES.length} tools unlocked`
+      + `${nPreview ? ` · ${nPreview} in preview` : ''}`;
     tabPane.appendChild(head);
     if (!real) {
       const warn = document.createElement('div');
@@ -80,16 +95,22 @@ const LEMONBOX = (function () {
       warn.textContent = 'Could not read your editor rank, so only the R1 tools are unlocked. Sign in and reload WME.';
       tabPane.appendChild(warn);
     }
-    if (real && real > 1) {
-      // View as a lower rank (for a mentee). Applies after a reload; never above your own rank.
+    if (viewAs && viewAs > real && isOwner) {
+      const own = document.createElement('div');
+      own.style.cssText = 'padding:0 8px 6px;font-size:11px;color:#7b1fa2';
+      own.textContent = `Owner view: tools up to R${viewAs} run. WME still limits edits to your own rank (R${real}).`;
+      tabPane.appendChild(own);
+    }
+    if (real) {
+      // View as any rank. Applies after a reload.
       const row = document.createElement('label');
       row.style.cssText = 'display:block;padding:0 8px 6px;font-size:11px;color:#666';
       const sel = document.createElement('select');
       sel.style.fontSize = '11px';
-      for (let r = real; r >= 1; r--) {
+      for (let r = 6; r >= 1; r--) {
         const o = document.createElement('option');
         o.value = r === real ? '' : String(r);
-        o.textContent = r === real ? `R${r} (you)` : `R${r}`;
+        o.textContent = r === real ? `R${r} (you)` : r > real ? `R${r} (${isOwner ? 'tools run' : 'preview'})` : `R${r}`;
         sel.appendChild(o);
       }
       sel.value = viewAs ? String(viewAs) : '';
@@ -102,37 +123,45 @@ const LEMONBOX = (function () {
       tabPane.appendChild(row);
     }
 
+    const who = viewAs ? `You are viewing Lemon Box as R${viewAs}.` : real ? `You are R${real}.` : 'Your rank could not be read.';
     for (const m of MODULES) {
-      const locked = m.minRank > rank;
+      const runs = m.minRank <= runRank;
+      const preview = !runs && m.minRank <= showRank;
       const d = document.createElement('details');
       d.style.cssText = 'border-top:1px solid #ddd';
-      d.open = !locked && !!openState[m.id];
+      d.open = runs && !!openState[m.id];
       const s = document.createElement('summary');
-      s.style.cssText = `padding:6px 8px;font-weight:bold;cursor:pointer;user-select:none${locked ? ';color:#999' : ''}`;
-      s.textContent = `${locked ? '🔒 ' : ''}${m.name} `;
+      s.style.cssText = `padding:6px 8px;font-weight:bold;cursor:pointer;user-select:none${runs ? '' : ';color:#999'}`;
+      s.textContent = `${runs ? '' : preview ? '👁 ' : '🔒 '}${m.name} `;
       const v = document.createElement('small');
       v.style.cssText = 'font-weight:normal;color:#888';
-      v.textContent = locked ? `unlocks at R${m.minRank}` : `v${m.version}`;
+      v.textContent = runs ? `v${m.version}` : preview ? `preview · unlocks at R${m.minRank}` : `unlocks at R${m.minRank}`;
       s.appendChild(v);
       const body = document.createElement('div');
-      if (locked) {
+      if (preview) {
         body.style.cssText = 'padding:4px 8px 8px;font-size:12px;color:#555';
-        body.textContent = `${m.name} unlocks at R${m.minRank}. ${viewAs ? `You are viewing Lemon Box as R${viewAs}.` : real ? `You are R${real}.` : 'Your rank could not be read.'}`
-          + ' The Rank Script Guide lists what to learn on the way.';
+        const what = document.createElement('div');
+        what.textContent = m.what;
+        const why = document.createElement('div');
+        why.style.cssText = 'margin-top:4px;font-size:11px;color:#777';
+        why.textContent = `Preview only: this is what R${m.minRank} editors get. You are R${real}, so it does not run for you yet.`;
+        body.append(what, why);
+      } else if (!runs) {
+        body.style.cssText = 'padding:4px 8px 8px;font-size:12px;color:#555';
+        body.textContent = `${m.name} unlocks at R${m.minRank}. ${who} The Rank Script Guide lists what to learn on the way.`;
       } else {
         body.textContent = 'Loading…';
       }
       d.append(s, body);
       d.addEventListener('toggle', () => {
-        if (locked) return;
+        if (!runs) return;
         openState[m.id] = d.open;
         try { localStorage.setItem(OPEN_KEY, JSON.stringify(openState)); } catch (e) { /* */ }
       });
       tabPane.appendChild(d);
       sections[m.id] = body;
-      if (!locked && waiting[m.id]) { const go = waiting[m.id]; delete waiting[m.id]; go(); }
-      else if (locked) delete waiting[m.id];
-      m.locked = locked;
+      if (runs && waiting[m.id]) { const go = waiting[m.id]; delete waiting[m.id]; go(); }
+      else if (!runs) delete waiting[m.id];
     }
     resolveRoot();
   }
@@ -192,11 +221,13 @@ const LEMONBOX = (function () {
 })();
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// TOOL: Rank Script Guide (Canada) v0.2.0 (unlocks at R1) — verbatim from wme-rank-script-guide.user.js (header removed)
+// TOOL: Rank Script Guide (Canada) v0.2.1 (unlocks at R1) — verbatim from wme-rank-script-guide.user.js (header removed)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
-/* How it works (v0.2.0)
+/* How it works (v0.2.1)
+ * v0.2.1: opens on Lemon Box's "View as" rank when one is set (any rank R1-R6), so the guide and
+ *         the rank locks show the same rank. The rank buttons still pick any rank.
  * v0.2.0: part of Lemon Box. The "Yours" entries below are also Lemon Box's rank locks: each
  *         Lemon Box tool unlocks at the r given here (build-toolbox.mjs reads them). Change an r
  *         and rebuild to move a lock. Every Lemon Box tool must have an entry, or the build stops.
@@ -224,7 +255,8 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
   const SCRIPT_ID = 'wme-rank-script-guide';
   const SCRIPT_NAME = 'Rank Script Guide (Canada)';
-  const VERSION = '0.2.0';
+  const VERSION = '0.2.1';
+  const LEMONBOX_VIEW_KEY = 'wme-lemon-box-view-as'; // set by Lemon Box's "View as"
   const DATA_AS_OF = '2026-12-03';
   const SETTINGS_KEY = 'wme-rank-script-guide-settings';
   const INVENTORY_URL = 'https://docs.google.com/spreadsheets/d/1yrEZMrQyMjhgBAJuNj7Y8z0GxdKWgIEkHIQBhUM2H9k/edit#gid=0';
@@ -441,7 +473,7 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
       // Who
       ui.who.textContent = myRank
-        ? (chosen === myRank ? `You are R${myRank}.` : `You are R${myRank}. Showing R${chosen} (e.g. for a mentee).`)
+        ? (chosen === myRank ? `You are R${myRank}.` : `You are R${myRank}. Showing R${chosen} ${chosen > myRank ? '(what is ahead)' : '(e.g. for a mentee)'}.`)
         : 'Could not read your rank — pick one.';
 
       // Snapshot
@@ -552,7 +584,9 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
       loadSettings();
       myRank = readRank();
-      chosen = myRank || 1;
+      let viewAs = null;
+      try { viewAs = Number(localStorage.getItem(LEMONBOX_VIEW_KEY)) || null; } catch (e) { /* */ }
+      chosen = (viewAs >= 1 && viewAs <= 6 ? viewAs : myRank) || 1;
 
       const rankBtns = el('div', { style: 'display:flex;flex-wrap:wrap;gap:4px;margin:6px 0' },
         [1, 2, 3, 4, 5, 6].map(r => el('button', {

@@ -10,7 +10,7 @@ What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 | Tool | Unlocks at | What it does |
 |---|---|---|
-| **Rank Script Guide (Canada)** | R1 | Shows which WME scripts fit each editor rank under the Canadian locking standard, with the skills for that rank. Pick any rank to build a list for a mentee, and copy it for Discord or a PM. Its list also sets the rank that unlocks each Lemon Box tool. Read-only. |
+| **Rank Script Guide (Canada)** | R1 | Shows which WME scripts fit each editor rank under the Canadian locking standard, with the skills for that rank. Pick any rank, lower or higher than yours, to build a list for a mentee or see what's ahead, and copy it for Discord or a PM. Its list also sets the rank that unlocks each Lemon Box tool. Read-only. |
 | **Route Callouts** | R2 | Select two segments. It lists every route Waze's routing server offers, the turn instruction at each junction and roughly where the app would announce it. It also shows per-segment speeds, like WME Route Speeds. Read-only. |
 | **RPP Lock Harmonizer** | R3 | Finds Residential Place Points locked below a chosen level (default L3) on screen, in a managed area, in a drawn area or in your own editable area, then uplocks them. It never downlocks. It also lists RPPs with no entry point and can add one on the RPP's address street when that street is close to the pin (default 50 m); the rest are listed to fix by hand. It pauses at a cap of unsaved edits (100 at most). |
 | **RA to Standard Road** | R3 | Turns a roundabout into ordinary segments. Geometry, connections, direction, lock, elevation, speed limits, flags and address stay the same. Restrictions, lanes, closures and speed history don't carry over. |
@@ -22,7 +22,10 @@ Each tool also exists as a standalone script. Lemon Box is built from those with
 
 - Lemon Box reads your editor rank when WME opens. Tools at or below your rank start as usual. Tools above it show as **🔒 locked** with the rank that unlocks them, and their code never runs.
 - The ranks come from the Rank Script Guide's list. To move a lock, change that tool's rank in the guide and rebuild.
-- **View as** (at the top of the tab, R2 and up) shows Lemon Box as a lower rank sees it, for example to walk a mentee through it. Save your edits and reload WME to apply it. It can never unlock a tool above your own rank.
+- **View as** (at the top of the tab) shows Lemon Box as any rank from R1 to R6 sees it. Save your edits and reload WME to apply it. The Rank Script Guide opens on the same rank.
+  - **A lower rank** locks the tools above it, for example to walk a mentee through what they'll have.
+  - **A higher rank** shows that rank's extra tools as 👁 previews: the name, the rank that unlocks it, and what it does. They don't run.
+  - **The owner account (LemonCitron)** can view a higher rank with those tools running, for testing. WME still limits edits to the account's real rank.
 - If Lemon Box can't read your rank (for example, you aren't signed in), only the R1 tools unlock.
 - The lock is a convenience, not security. WME's own permissions still decide what you can edit, inside Lemon Box or not.
 

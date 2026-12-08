@@ -20,6 +20,11 @@
  * A tool missing from the guide stops the build, so the guide is updated with every new tool.
  * The lock is a convenience, not security: WME's own permissions still decide what can be edited.
  *
+ * View as: any editor can view Lemon Box as any rank R1-R6. Viewing as a LOWER rank locks the
+ * tools above it (as a mentee sees it). Viewing as a HIGHER rank shows the tools that rank gets
+ * as previews (name, rank, what it does) without running them. Only the OWNER account below can
+ * view as a higher rank with those tools actually running (for testing).
+ *
  * Grants: the box gets the union of the tools' @grant and @connect lines. When any tool needs a
  * grant (Route Callouts needs GM_xmlhttpRequest), Tampermonkey runs the whole box in its
  * sandbox, where `window` is not the page window. So the runtime always works from the page
@@ -44,6 +49,8 @@ const MODULES = [
 
 // Where the built file is hosted (raw file on the main branch of the repo).
 const REPO_URL = 'https://github.com/lemoncitronwaze/wme-lemon-box';
+// WME username that may view as a higher rank with those tools running (case ignored).
+const OWNER = 'LemonCitron';
 const RAW_URL = 'https://raw.githubusercontent.com/lemoncitronwaze/wme-lemon-box/main/wme-lemon-box.user.js';
 
 const [srcDir, outFile, version] = process.argv.slice(2);
@@ -72,10 +79,14 @@ const mods = MODULES.map(parse);
 
 // Minimum rank per tool, from the guide's SCRIPTS list: { ..., r: 3, name: '...', status: 'yours' ... }.
 const guide = mods.find(m => m.file === GUIDE);
-const rankOf = {};
-for (const e of guide.body.matchAll(/\{\s*id:\s*'[^']+',\s*r:\s*(\d),\s*name:\s*'([^']+)',\s*status:\s*'yours'/g)) rankOf[e[2]] = Number(e[1]);
+const rankOf = {}, whatOf = {};
+for (const e of guide.body.matchAll(/\{\s*id:\s*'[^']+',\s*r:\s*(\d),\s*name:\s*'([^']+)',\s*status:\s*'yours'[^}]*?what:\s*'((?:[^'\\]|\\.)*)'/g)) {
+  rankOf[e[2]] = Number(e[1]);
+  whatOf[e[2]] = e[3].replace(/\\(.)/g, '$1');
+}
 for (const m of mods) {
   m.minRank = m.file === GUIDE ? 1 : rankOf[m.name];
+  m.what = whatOf[m.name] || (m.meta.description || [''])[0];
   if (!m.minRank) throw new Error(`${m.file}: "${m.name}" has no entry with status 'yours' in the Rank Script Guide; add one (its r = the rank that unlocks it)`);
 }
 
@@ -107,8 +118,9 @@ const runtime = `
  * edit the standalone script, then rebuild. Contents (unlocked at):
 ${mods.map(m => ` *   - ${m.name} v${m.version}  R${m.minRank}+  (${m.file})`).join('\n')}
  * Rank locks come from the Rank Script Guide. Tools above your rank show as locked and never run.
- * "View as" (in the tab) shows Lemon Box as a lower rank would see it, e.g. for a mentee; it takes
- * effect after reloading WME. It can never unlock a tool above your own rank.
+ * "View as" (in the tab) shows Lemon Box as any rank R1-R6 sees it; it takes effect after reloading
+ * WME. Lower: the tools above that rank lock (as a mentee sees it). Higher: that rank's extra tools
+ * show as previews and do not run. Only ${OWNER} can view higher with those tools running.
  * Turn off the standalone copies of these tools in Tampermonkey while this is on, or they run twice.
  * Hosted at ${REPO_URL} (Tampermonkey updates from there when the version goes up).
  */
@@ -118,7 +130,8 @@ const LEMONBOX = (function () {
   const TB_ID = 'wme-lemon-box';
   const TB_NAME = 'Lemon Box';
   const TB_VERSION = '${version}';
-  const MODULES = ${JSON.stringify(mods.map(m => ({ id: m.id, name: m.name, version: m.version, minRank: m.minRank })))};
+  const OWNER = ${JSON.stringify(OWNER)};
+  const MODULES = ${JSON.stringify(mods.map(m => ({ id: m.id, name: m.name, version: m.version, minRank: m.minRank, what: m.what })))};
   const OPEN_KEY = 'wme-lemon-box-open';
   const VIEW_KEY = 'wme-lemon-box-view-as';
   // The page's own window. With any @grant, Tampermonkey's \`window\` is a sandbox wrapper.
@@ -139,22 +152,35 @@ const LEMONBOX = (function () {
     if (r === null) { try { r = PAGE.W.loginManager.user.attributes.rank; } catch (e) { /* */ } }
     return typeof r === 'number' && r >= 0 && r <= 5 ? r + 1 : null;
   }
+  // Signed-in WME username, or '' if it cannot be read.
+  function readUser(sdk) {
+    try { const i = sdk.State.getUserInfo(); if (i && i.userName) return String(i.userName); } catch (e) { /* */ }
+    try { return String(PAGE.W.loginManager.user.getUsername() || ''); } catch (e) { /* */ }
+    try { return String(PAGE.W.loginManager.user.attributes.userName || ''); } catch (e) { /* */ }
+    return '';
+  }
 
   async function buildTab(sdk) {
     const real = readRank(sdk);
+    const isOwner = readUser(sdk).toLowerCase() === OWNER.toLowerCase();
     let viewAs = null;
     try { viewAs = Number(localStorage.getItem(VIEW_KEY)) || null; } catch (e) { /* */ }
-    if (!real || !viewAs || viewAs >= real) viewAs = null;
-    const rank = viewAs || real || 1; // unreadable rank: only the R1 tools run
+    if (!real || !(viewAs >= 1 && viewAs <= 6) || viewAs === real) viewAs = null;
+    // runRank: tools at or below it run. showRank: tools at or below it are shown (run or preview).
+    // Viewing lower locks tools; viewing higher only previews them, except for the owner.
+    const runRank = viewAs && (viewAs < real || isOwner) ? viewAs : (real || 1);
+    const showRank = viewAs || real || 1;
 
     const { tabLabel, tabPane } = await sdk.Sidebar.registerScriptTab();
     tabLabel.textContent = 'Lemon Box';
     tabLabel.title = \`\${TB_NAME} v\${TB_VERSION}\`;
-    const open = MODULES.filter(m => m.minRank <= rank).length;
+    const nRun = MODULES.filter(m => m.minRank <= runRank).length;
+    const nPreview = MODULES.filter(m => m.minRank > runRank && m.minRank <= showRank).length;
     const head = document.createElement('div');
     head.style.cssText = 'padding:6px 8px;font-size:11px;color:#666';
     head.textContent = \`\${TB_NAME} v\${TB_VERSION} · \${real ? \`You are R\${real}\` : 'Rank not readable'}\`
-      + \`\${viewAs ? \` · viewing as R\${viewAs}\` : ''} · \${open} of \${MODULES.length} tools unlocked\`;
+      + \`\${viewAs ? \` · viewing as R\${viewAs}\` : ''} · \${nRun} of \${MODULES.length} tools unlocked\`
+      + \`\${nPreview ? \` · \${nPreview} in preview\` : ''}\`;
     tabPane.appendChild(head);
     if (!real) {
       const warn = document.createElement('div');
@@ -162,16 +188,22 @@ const LEMONBOX = (function () {
       warn.textContent = 'Could not read your editor rank, so only the R1 tools are unlocked. Sign in and reload WME.';
       tabPane.appendChild(warn);
     }
-    if (real && real > 1) {
-      // View as a lower rank (for a mentee). Applies after a reload; never above your own rank.
+    if (viewAs && viewAs > real && isOwner) {
+      const own = document.createElement('div');
+      own.style.cssText = 'padding:0 8px 6px;font-size:11px;color:#7b1fa2';
+      own.textContent = \`Owner view: tools up to R\${viewAs} run. WME still limits edits to your own rank (R\${real}).\`;
+      tabPane.appendChild(own);
+    }
+    if (real) {
+      // View as any rank. Applies after a reload.
       const row = document.createElement('label');
       row.style.cssText = 'display:block;padding:0 8px 6px;font-size:11px;color:#666';
       const sel = document.createElement('select');
       sel.style.fontSize = '11px';
-      for (let r = real; r >= 1; r--) {
+      for (let r = 6; r >= 1; r--) {
         const o = document.createElement('option');
         o.value = r === real ? '' : String(r);
-        o.textContent = r === real ? \`R\${r} (you)\` : \`R\${r}\`;
+        o.textContent = r === real ? \`R\${r} (you)\` : r > real ? \`R\${r} (\${isOwner ? 'tools run' : 'preview'})\` : \`R\${r}\`;
         sel.appendChild(o);
       }
       sel.value = viewAs ? String(viewAs) : '';
@@ -184,37 +216,45 @@ const LEMONBOX = (function () {
       tabPane.appendChild(row);
     }
 
+    const who = viewAs ? \`You are viewing Lemon Box as R\${viewAs}.\` : real ? \`You are R\${real}.\` : 'Your rank could not be read.';
     for (const m of MODULES) {
-      const locked = m.minRank > rank;
+      const runs = m.minRank <= runRank;
+      const preview = !runs && m.minRank <= showRank;
       const d = document.createElement('details');
       d.style.cssText = 'border-top:1px solid #ddd';
-      d.open = !locked && !!openState[m.id];
+      d.open = runs && !!openState[m.id];
       const s = document.createElement('summary');
-      s.style.cssText = \`padding:6px 8px;font-weight:bold;cursor:pointer;user-select:none\${locked ? ';color:#999' : ''}\`;
-      s.textContent = \`\${locked ? '🔒 ' : ''}\${m.name} \`;
+      s.style.cssText = \`padding:6px 8px;font-weight:bold;cursor:pointer;user-select:none\${runs ? '' : ';color:#999'}\`;
+      s.textContent = \`\${runs ? '' : preview ? '👁 ' : '🔒 '}\${m.name} \`;
       const v = document.createElement('small');
       v.style.cssText = 'font-weight:normal;color:#888';
-      v.textContent = locked ? \`unlocks at R\${m.minRank}\` : \`v\${m.version}\`;
+      v.textContent = runs ? \`v\${m.version}\` : preview ? \`preview · unlocks at R\${m.minRank}\` : \`unlocks at R\${m.minRank}\`;
       s.appendChild(v);
       const body = document.createElement('div');
-      if (locked) {
+      if (preview) {
         body.style.cssText = 'padding:4px 8px 8px;font-size:12px;color:#555';
-        body.textContent = \`\${m.name} unlocks at R\${m.minRank}. \${viewAs ? \`You are viewing Lemon Box as R\${viewAs}.\` : real ? \`You are R\${real}.\` : 'Your rank could not be read.'}\`
-          + ' The Rank Script Guide lists what to learn on the way.';
+        const what = document.createElement('div');
+        what.textContent = m.what;
+        const why = document.createElement('div');
+        why.style.cssText = 'margin-top:4px;font-size:11px;color:#777';
+        why.textContent = \`Preview only: this is what R\${m.minRank} editors get. You are R\${real}, so it does not run for you yet.\`;
+        body.append(what, why);
+      } else if (!runs) {
+        body.style.cssText = 'padding:4px 8px 8px;font-size:12px;color:#555';
+        body.textContent = \`\${m.name} unlocks at R\${m.minRank}. \${who} The Rank Script Guide lists what to learn on the way.\`;
       } else {
         body.textContent = 'Loading…';
       }
       d.append(s, body);
       d.addEventListener('toggle', () => {
-        if (locked) return;
+        if (!runs) return;
         openState[m.id] = d.open;
         try { localStorage.setItem(OPEN_KEY, JSON.stringify(openState)); } catch (e) { /* */ }
       });
       tabPane.appendChild(d);
       sections[m.id] = body;
-      if (!locked && waiting[m.id]) { const go = waiting[m.id]; delete waiting[m.id]; go(); }
-      else if (locked) delete waiting[m.id];
-      m.locked = locked;
+      if (runs && waiting[m.id]) { const go = waiting[m.id]; delete waiting[m.id]; go(); }
+      else if (!runs) delete waiting[m.id];
     }
     resolveRoot();
   }

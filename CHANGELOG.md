@@ -2,6 +2,17 @@
 
 Newest first. Tampermonkey installs a release once its version is on the main branch of this repo.
 
+## 1.10.0 — 2026-12-07
+
+**View as now goes up as well as down.**
+
+- **View as** lists every rank from R1 to R6, not only ranks below yours.
+- **Viewing a higher rank** shows the tools that rank gets as 👁 previews: the name, the rank that unlocks it, and what it does. Preview tools don't run.
+- **Owner testing:** the LemonCitron account can view a higher rank with those tools running. WME still limits edits to the account's real rank.
+- **Rank Script Guide (Canada) v0.2.1** opens on the View-as rank, so the guide and the locks show the same rank. Its rank buttons still pick any rank.
+- Build: preview text comes from each tool's entry in the Rank Script Guide.
+- No changes to the other tools: RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, Traffic Watch v0.3.0.
+
 ## 1.9.0 — 2026-12-07
 
 **Rank locks, and the Rank Script Guide joins Lemon Box.**

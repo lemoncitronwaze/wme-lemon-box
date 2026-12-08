@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WME Rank Script Guide (Canada)
 // @namespace    https://greasyfork.org/users/wme-rank-script-guide
-// @version      0.2.0
+// @version      0.2.1
 // @description  Shows which WME scripts fit your editor rank, matched to the Canadian locking standard and the Waze rank ladder. Pick any rank to build a list for a mentee. In Lemon Box, its list also sets the rank that unlocks each Lemon Box tool. Read-only: never edits the map.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -12,7 +12,9 @@
 // @run-at       document-end
 // ==/UserScript==
 
-/* How it works (v0.2.0)
+/* How it works (v0.2.1)
+ * v0.2.1: opens on Lemon Box's "View as" rank when one is set (any rank R1-R6), so the guide and
+ *         the rank locks show the same rank. The rank buttons still pick any rank.
  * v0.2.0: part of Lemon Box. The "Yours" entries below are also Lemon Box's rank locks: each
  *         Lemon Box tool unlocks at the r given here (build-toolbox.mjs reads them). Change an r
  *         and rebuild to move a lock. Every Lemon Box tool must have an entry, or the build stops.
@@ -40,7 +42,8 @@
 
   const SCRIPT_ID = 'wme-rank-script-guide';
   const SCRIPT_NAME = 'Rank Script Guide (Canada)';
-  const VERSION = '0.2.0';
+  const VERSION = '0.2.1';
+  const LEMONBOX_VIEW_KEY = 'wme-lemon-box-view-as'; // set by Lemon Box's "View as"
   const DATA_AS_OF = '2026-12-03';
   const SETTINGS_KEY = 'wme-rank-script-guide-settings';
   const INVENTORY_URL = 'https://docs.google.com/spreadsheets/d/1yrEZMrQyMjhgBAJuNj7Y8z0GxdKWgIEkHIQBhUM2H9k/edit#gid=0';
@@ -257,7 +260,7 @@
 
       // Who
       ui.who.textContent = myRank
-        ? (chosen === myRank ? `You are R${myRank}.` : `You are R${myRank}. Showing R${chosen} (e.g. for a mentee).`)
+        ? (chosen === myRank ? `You are R${myRank}.` : `You are R${myRank}. Showing R${chosen} ${chosen > myRank ? '(what is ahead)' : '(e.g. for a mentee)'}.`)
         : 'Could not read your rank — pick one.';
 
       // Snapshot
@@ -368,7 +371,9 @@
 
       loadSettings();
       myRank = readRank();
-      chosen = myRank || 1;
+      let viewAs = null;
+      try { viewAs = Number(localStorage.getItem(LEMONBOX_VIEW_KEY)) || null; } catch (e) { /* */ }
+      chosen = (viewAs >= 1 && viewAs <= 6 ? viewAs : myRank) || 1;
 
       const rankBtns = el('div', { style: 'display:flex;flex-wrap:wrap;gap:4px;margin:6px 0' },
         [1, 2, 3, 4, 5, 6].map(r => el('button', {
