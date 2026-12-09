@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         WME Rank Script Guide (Canada)
 // @namespace    https://greasyfork.org/users/wme-rank-script-guide
-// @version      0.2.1
-// @description  Shows which WME scripts fit your editor rank, matched to the Canadian locking standard and the Waze rank ladder. Pick any rank to build a list for a mentee. In Lemon Box, its list also sets the rank that unlocks each Lemon Box tool. Read-only: never edits the map.
+// @version      0.2.2
+// @description  Shows which WME scripts fit your editor rank, matched to the Canadian locking standard and the Waze rank ladder. Pick any rank to build a list for a mentee. In Lemon Box, its list also sets the rank each Lemon Box tool is suggested for. Read-only: never edits the map.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
 // @match        https://beta.waze.com/editor*
@@ -12,7 +12,13 @@
 // @run-at       document-end
 // ==/UserScript==
 
-/* How it works (v0.2.1)
+/* How it works (v0.2.2)
+ * v0.2.2: Lemon Box no longer locks tools. The "Yours" r below is now the rank each Lemon Box
+ *         tool is SUGGESTED for: every tool runs, and one above your rank shows a note saying it
+ *         may not be much use yet. Mentoring focus per rank (RANK_FOCUS: R1 segments, R2 places,
+ *         R3 URs and how segments and places fit together, R4 routing) is shown for each rank and
+ *         used in those notes. Routing tools are suggested from R4: Route Callouts (was R2), the new
+ *         PLR U-turn Tester, Traffic Watch, and WME Route Checker / Route Speeds (was R2).
  * v0.2.1: opens on Lemon Box's "View as" rank when one is set (any rank R1-R6), so the guide and
  *         the rank locks show the same rank. The rank buttons still pick any rank.
  * v0.2.0: part of Lemon Box. The "Yours" entries below are also Lemon Box's rank locks: each
@@ -42,7 +48,7 @@
 
   const SCRIPT_ID = 'wme-rank-script-guide';
   const SCRIPT_NAME = 'Rank Script Guide (Canada)';
-  const VERSION = '0.2.1';
+  const VERSION = '0.2.2';
   const LEMONBOX_VIEW_KEY = 'wme-lemon-box-view-as'; // set by Lemon Box's "View as"
   const DATA_AS_OF = '2026-12-03';
   const SETTINGS_KEY = 'wme-rank-script-guide-settings';
@@ -50,6 +56,9 @@
   const CANADA_MAIN_URL = 'https://www.waze.com/discuss/t/main-page/375323';
 
   // ---------- data ----------
+  // Mentoring focus per rank (LemonCitron's framework). R5-R6 not set yet.
+  // build-toolbox.mjs reads this too, for Lemon Box's "suggested from" notes.
+  const RANK_FOCUS = { 1: 'segments', 2: 'places', 3: 'solving URs, and how segments and places fit together', 4: 'routing' };
   // r = rank 1-6 (not 0-based).
   const RANKS = [
     {
@@ -109,7 +118,7 @@
   const SCRIPTS = [
     // R1
     { id: 'rankguide', r: 1, name: 'Rank Script Guide (Canada)', status: 'yours',
-      what: 'This guide. In Lemon Box it also locks each Lemon Box tool until your rank reaches the one listed here' },
+      what: 'This guide. In Lemon Box it also sets the rank each Lemon Box tool is suggested for' },
     { id: 'toolbox', r: 1, name: 'WME Toolbox', start: true, status: 'active',
       what: 'Shows segment locks, fixes junction nodes with the Q key, measures roads',
       url: 'https://www.waze.com/discuss/search?q=WME%20Toolbox' },
@@ -142,8 +151,6 @@
       what: 'Adds house numbers quickly; shows where each house number routes to (Quick HN: not checked)' },
     { id: 'speedhelper', r: 2, name: 'WME Speedhelper', status: 'active',
       what: 'Speed limit entry' },
-    { id: 'route', r: 2, name: 'WME Route Checker / WME Route Speeds (MapOMatic fork)', status: 'unchecked',
-      what: 'Checks routing between two segments after an edit' },
     { id: 'roadsel', r: 2, name: 'WME Road Selector', status: 'active', bulk: true,
       what: 'Selects many segments at once by a condition (name, type, city)' },
     { id: 'scissors', r: 2, name: 'WME Segment Scissors', status: 'active',
@@ -152,8 +159,6 @@
       what: 'Checks Google links on places' },
     { id: 'gis', r: 2, name: 'WME Geometries / WME GIS Layers', status: 'active', bulk: true,
       what: 'Overlay KML/GPX/GeoJSON files or municipal GIS data as a reference (Canadian GIS coverage not checked)' },
-    { id: 'callouts', r: 2, name: 'Route Callouts', status: 'yours',
-      what: 'Checks turn instructions and announcement distances. Read-only, so safe early' },
     // R3
     { id: 'closures', r: 3, name: 'WME Closures Toolkit', status: 'active',
       what: 'Recurring and queued road closures' },
@@ -188,10 +193,16 @@
     { id: 'koi', r: 4, name: 'WME RAPID KOI ROADS', status: 'active',
       what: 'Works faster through Project Koifish road suggestions (Canada: ignore the "off-road/not maintained" reason)',
       url: 'https://www.waze.com/discuss/search?q=WME%20RAPID%20KOI%20ROADS' },
+    { id: 'route', r: 4, name: 'WME Route Checker / WME Route Speeds (MapOMatic fork)', status: 'unchecked',
+      what: 'Checks routing between two segments after an edit' },
+    { id: 'callouts', r: 4, name: 'Route Callouts', status: 'yours',
+      what: 'Checks turn instructions and announcement distances. Read-only' },
+    { id: 'plruturn', r: 4, name: 'PLR U-turn Tester', status: 'yours',
+      what: 'Estimates how much time a U-turn at the end of a parking lot road would save over the way around the lot, to decide whether it is worth mapping. Read-only' },
     { id: 'trafficwatch', r: 4, name: 'Traffic Watch', status: 'yours',
       what: 'Live traffic at a complex intersection, to judge whether a junction box is needed' },
     { id: 'lemonbox', r: 4, name: 'Lemon Box (all of yours)', status: 'yours',
-      what: 'Each tool unlocks at the rank listed for it here; every tool is open from R4' },
+      what: 'Every tool runs at any rank; each notes the rank it is suggested for here' },
     // R5
     { id: 'datastore', r: 5, name: 'WME Data Store', status: 'unchecked',
       what: 'Collects cities, places, segments or URs while you pan, for a raid or audit list' },
@@ -265,7 +276,7 @@
 
       // Snapshot
       box.append(el('div', { style: 'margin:6px 0;color:#444' },
-        `R${info.r} · ${info.title} · ${info.edits} · radius ${info.radius} · focus: ${info.focus}`));
+        `R${info.r} · ${info.title} · ${info.edits} · radius ${info.radius} · focus: ${info.focus}${RANK_FOCUS[info.r] ? ` · mentoring focus: ${RANK_FOCUS[info.r]}` : ''}`));
 
       // What you can edit
       box.append(el('details', { open: true, style: 'margin-bottom:6px' },
