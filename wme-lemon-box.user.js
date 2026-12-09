@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name        WME Lemon Box
 // @namespace   https://greasyfork.org/users/wme-lemon-box
-// @version     1.10.0
-// @description LemonCitron's WME tools in one sidebar tab, each unlocked at the editor rank it needs: Rank Script Guide (Canada) v0.2.1, RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, Traffic Watch v0.3.0. Never saves on its own.
+// @version     1.11.0
+// @description LemonCitron's WME tools in one sidebar tab, each marked with the editor rank it suits: Rank Script Guide (Canada) v0.2.2, RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, PLR U-turn Tester v0.1.0, Traffic Watch v0.3.0. Never saves on its own.
 // @homepageURL https://github.com/lemoncitronwaze/wme-lemon-box
 // @updateURL   https://raw.githubusercontent.com/lemoncitronwaze/wme-lemon-box/main/wme-lemon-box.user.js
 // @downloadURL https://raw.githubusercontent.com/lemoncitronwaze/wme-lemon-box/main/wme-lemon-box.user.js
@@ -17,17 +17,17 @@
 // @run-at      document-end
 // ==/UserScript==
 
-/* WME Lemon Box v1.10.0 — built 2026-12-08 by build-toolbox.mjs. Do not edit by hand:
- * edit the standalone script, then rebuild. Contents (unlocked at):
- *   - Rank Script Guide (Canada) v0.2.1  R1+  (wme-rank-script-guide.user.js)
+/* WME Lemon Box v1.11.0 — built 2026-12-08 by build-toolbox.mjs. Do not edit by hand:
+ * edit the standalone script, then rebuild. Contents (suggested from):
+ *   - Rank Script Guide (Canada) v0.2.2  R1+  (wme-rank-script-guide.user.js)
  *   - RPP Lock Harmonizer v0.11.0  R3+  (wme-rpp-lock-harmonizer.user.js)
  *   - RA to Standard Road v0.2.0  R3+  (wme-ra-to-standard-road.user.js)
- *   - Route Callouts v0.3.1  R2+  (wme-route-callouts.user.js)
+ *   - Route Callouts v0.3.1  R4+  (wme-route-callouts.user.js)
+ *   - PLR U-turn Tester v0.1.0  R4+  (wme-plr-uturn-tester.user.js)
  *   - Traffic Watch v0.3.0  R4+  (wme-traffic-watch.user.js)
- * Rank locks come from the Rank Script Guide. Tools above your rank show as locked and never run.
- * "View as" (in the tab) shows Lemon Box as any rank R1-R6 sees it; it takes effect after reloading
- * WME. Lower: the tools above that rank lock (as a mentee sees it). Higher: that rank's extra tools
- * show as previews and do not run. Only LemonCitron can view higher with those tools running.
+ * Suggested ranks come from the Rank Script Guide. Every tool runs at any rank; one suggested for a
+ * higher rank than yours carries a note. "View as" (in the tab) shows Lemon Box as any rank R1-R6
+ * sees it, after reloading WME.
  * Turn off the standalone copies of these tools in Tampermonkey while this is on, or they run twice.
  * Hosted at https://github.com/lemoncitronwaze/wme-lemon-box (Tampermonkey updates from there when the version goes up).
  */
@@ -36,16 +36,16 @@ const LEMONBOX = (function () {
   'use strict';
   const TB_ID = 'wme-lemon-box';
   const TB_NAME = 'Lemon Box';
-  const TB_VERSION = '1.10.0';
-  const OWNER = "LemonCitron";
-  const MODULES = [{"id":"wme-rank-script-guide","name":"Rank Script Guide (Canada)","version":"0.2.1","minRank":1,"what":"This guide. In Lemon Box it also locks each Lemon Box tool until your rank reaches the one listed here"},{"id":"wme-rpp-lock-harmonizer","name":"RPP Lock Harmonizer","version":"0.11.0","minRank":3,"what":"Uplocks RPPs to L3 (Canadian standard) and finds RPPs with no entry point, adding one on the address street (within 50 m by default). You cannot lock above your own rank, so R3 minimum"},{"id":"wme-ra-to-standard-road","name":"RA to Standard Road","version":"0.2.0","minRank":3,"what":"Converts a roundabout to standard roads; turn-restricted segments must be L3"},{"id":"wme-route-callouts","name":"Route Callouts","version":"0.3.1","minRank":2,"what":"Checks turn instructions and announcement distances. Read-only, so safe early"},{"id":"wme-traffic-watch","name":"Traffic Watch","version":"0.3.0","minRank":4,"what":"Live traffic at a complex intersection, to judge whether a junction box is needed"}];
+  const TB_VERSION = '1.11.0';
+  const FOCUS = {"1":"segments","2":"places","3":"solving URs, and how segments and places fit together","4":"routing"};
+  const MODULES = [{"id":"wme-rank-script-guide","name":"Rank Script Guide (Canada)","version":"0.2.2","minRank":1,"what":"This guide. In Lemon Box it also sets the rank each Lemon Box tool is suggested for"},{"id":"wme-rpp-lock-harmonizer","name":"RPP Lock Harmonizer","version":"0.11.0","minRank":3,"what":"Uplocks RPPs to L3 (Canadian standard) and finds RPPs with no entry point, adding one on the address street (within 50 m by default). You cannot lock above your own rank, so R3 minimum"},{"id":"wme-ra-to-standard-road","name":"RA to Standard Road","version":"0.2.0","minRank":3,"what":"Converts a roundabout to standard roads; turn-restricted segments must be L3"},{"id":"wme-route-callouts","name":"Route Callouts","version":"0.3.1","minRank":4,"what":"Checks turn instructions and announcement distances. Read-only"},{"id":"wme-plr-uturn-tester","name":"PLR U-turn Tester","version":"0.1.0","minRank":4,"what":"Estimates how much time a U-turn at the end of a parking lot road would save over the way around the lot, to decide whether it is worth mapping. Read-only"},{"id":"wme-traffic-watch","name":"Traffic Watch","version":"0.3.0","minRank":4,"what":"Live traffic at a complex intersection, to judge whether a junction box is needed"}];
   const OPEN_KEY = 'wme-lemon-box-open';
   const VIEW_KEY = 'wme-lemon-box-view-as';
   // The page's own window. With any @grant, Tampermonkey's `window` is a sandbox wrapper.
   const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
   const sections = {};
-  const waiting = {};       // tool id -> its start function, until the rank check lets it run
+  const waiting = {};       // tool id -> its start function, until the tab is built
   let resolveRoot;
   const rootReady = new Promise(r => { resolveRoot = r; });
   let openState = {};
@@ -59,50 +59,26 @@ const LEMONBOX = (function () {
     if (r === null) { try { r = PAGE.W.loginManager.user.attributes.rank; } catch (e) { /* */ } }
     return typeof r === 'number' && r >= 0 && r <= 5 ? r + 1 : null;
   }
-  // Signed-in WME username, or '' if it cannot be read.
-  function readUser(sdk) {
-    try { const i = sdk.State.getUserInfo(); if (i && i.userName) return String(i.userName); } catch (e) { /* */ }
-    try { return String(PAGE.W.loginManager.user.getUsername() || ''); } catch (e) { /* */ }
-    try { return String(PAGE.W.loginManager.user.attributes.userName || ''); } catch (e) { /* */ }
-    return '';
-  }
-
   async function buildTab(sdk) {
     const real = readRank(sdk);
-    const isOwner = readUser(sdk).toLowerCase() === OWNER.toLowerCase();
     let viewAs = null;
     try { viewAs = Number(localStorage.getItem(VIEW_KEY)) || null; } catch (e) { /* */ }
     if (!real || !(viewAs >= 1 && viewAs <= 6) || viewAs === real) viewAs = null;
-    // runRank: tools at or below it run. showRank: tools at or below it are shown (run or preview).
-    // Viewing lower locks tools; viewing higher only previews them, except for the owner.
-    const runRank = viewAs && (viewAs < real || isOwner) ? viewAs : (real || 1);
-    const showRank = viewAs || real || 1;
+    // Every tool runs. A tool suggested for a rank above this one gets a note.
+    const rank = viewAs || real;
 
     const { tabLabel, tabPane } = await sdk.Sidebar.registerScriptTab();
     tabLabel.textContent = 'Lemon Box';
     tabLabel.title = `${TB_NAME} v${TB_VERSION}`;
-    const nRun = MODULES.filter(m => m.minRank <= runRank).length;
-    const nPreview = MODULES.filter(m => m.minRank > runRank && m.minRank <= showRank).length;
+    const ahead = rank ? MODULES.filter(m => m.minRank > rank).length : 0;
     const head = document.createElement('div');
     head.style.cssText = 'padding:6px 8px;font-size:11px;color:#666';
     head.textContent = `${TB_NAME} v${TB_VERSION} · ${real ? `You are R${real}` : 'Rank not readable'}`
-      + `${viewAs ? ` · viewing as R${viewAs}` : ''} · ${nRun} of ${MODULES.length} tools unlocked`
-      + `${nPreview ? ` · ${nPreview} in preview` : ''}`;
+      + `${viewAs ? ` · viewing as R${viewAs}` : ''} · ${MODULES.length} tools`
+      + `${ahead ? ` · ${ahead} suggested for a higher rank` : ''}`;
     tabPane.appendChild(head);
-    if (!real) {
-      const warn = document.createElement('div');
-      warn.style.cssText = 'padding:0 8px 6px;font-size:11px;color:#b36b00';
-      warn.textContent = 'Could not read your editor rank, so only the R1 tools are unlocked. Sign in and reload WME.';
-      tabPane.appendChild(warn);
-    }
-    if (viewAs && viewAs > real && isOwner) {
-      const own = document.createElement('div');
-      own.style.cssText = 'padding:0 8px 6px;font-size:11px;color:#7b1fa2';
-      own.textContent = `Owner view: tools up to R${viewAs} run. WME still limits edits to your own rank (R${real}).`;
-      tabPane.appendChild(own);
-    }
     if (real) {
-      // View as any rank. Applies after a reload.
+      // View as any rank: changes which tools carry a "suggested from" note. Applies after a reload.
       const row = document.createElement('label');
       row.style.cssText = 'display:block;padding:0 8px 6px;font-size:11px;color:#666';
       const sel = document.createElement('select');
@@ -110,7 +86,7 @@ const LEMONBOX = (function () {
       for (let r = 6; r >= 1; r--) {
         const o = document.createElement('option');
         o.value = r === real ? '' : String(r);
-        o.textContent = r === real ? `R${r} (you)` : r > real ? `R${r} (${isOwner ? 'tools run' : 'preview'})` : `R${r}`;
+        o.textContent = r === real ? `R${r} (you)` : `R${r}`;
         sel.appendChild(o);
       }
       sel.value = viewAs ? String(viewAs) : '';
@@ -123,45 +99,43 @@ const LEMONBOX = (function () {
       tabPane.appendChild(row);
     }
 
-    const who = viewAs ? `You are viewing Lemon Box as R${viewAs}.` : real ? `You are R${real}.` : 'Your rank could not be read.';
     for (const m of MODULES) {
-      const runs = m.minRank <= runRank;
-      const preview = !runs && m.minRank <= showRank;
+      const later = !!rank && m.minRank > rank;
       const d = document.createElement('details');
       d.style.cssText = 'border-top:1px solid #ddd';
-      d.open = runs && !!openState[m.id];
+      d.open = !!openState[m.id];
       const s = document.createElement('summary');
-      s.style.cssText = `padding:6px 8px;font-weight:bold;cursor:pointer;user-select:none${runs ? '' : ';color:#999'}`;
-      s.textContent = `${runs ? '' : preview ? '👁 ' : '🔒 '}${m.name} `;
+      s.style.cssText = 'padding:6px 8px;font-weight:bold;cursor:pointer;user-select:none';
+      s.textContent = `${m.name} `;
       const v = document.createElement('small');
       v.style.cssText = 'font-weight:normal;color:#888';
-      v.textContent = runs ? `v${m.version}` : preview ? `preview · unlocks at R${m.minRank}` : `unlocks at R${m.minRank}`;
+      v.textContent = `v${m.version}`;
       s.appendChild(v);
-      const body = document.createElement('div');
-      if (preview) {
-        body.style.cssText = 'padding:4px 8px 8px;font-size:12px;color:#555';
-        const what = document.createElement('div');
-        what.textContent = m.what;
-        const why = document.createElement('div');
-        why.style.cssText = 'margin-top:4px;font-size:11px;color:#777';
-        why.textContent = `Preview only: this is what R${m.minRank} editors get. You are R${real}, so it does not run for you yet.`;
-        body.append(what, why);
-      } else if (!runs) {
-        body.style.cssText = 'padding:4px 8px 8px;font-size:12px;color:#555';
-        body.textContent = `${m.name} unlocks at R${m.minRank}. ${who} The Rank Script Guide lists what to learn on the way.`;
-      } else {
-        body.textContent = 'Loading…';
+      if (later) {
+        const tag = document.createElement('small');
+        tag.style.cssText = 'font-weight:normal;color:#b36b00;margin-left:6px';
+        tag.textContent = `suggested from R${m.minRank}`;
+        s.appendChild(tag);
       }
-      d.append(s, body);
+      d.appendChild(s);
+      if (later) {
+        const focus = FOCUS[m.minRank] ? ` (${FOCUS[m.minRank]})` : '';
+        const hint = document.createElement('div');
+        hint.style.cssText = 'margin:0 8px 4px;padding:4px 6px;font-size:11px;color:#7a4a00;background:#fff8e1;border-radius:3px';
+        hint.textContent = `Suggested from R${m.minRank}${focus}. At R${rank} it may not be much use yet: ${m.what}. `
+          + 'It still works, and WME only lets you edit what your own rank allows.';
+        d.appendChild(hint);
+      }
+      const body = document.createElement('div');
+      body.textContent = 'Loading…';
+      d.appendChild(body);
       d.addEventListener('toggle', () => {
-        if (!runs) return;
         openState[m.id] = d.open;
         try { localStorage.setItem(OPEN_KEY, JSON.stringify(openState)); } catch (e) { /* */ }
       });
       tabPane.appendChild(d);
       sections[m.id] = body;
-      if (runs && waiting[m.id]) { const go = waiting[m.id]; delete waiting[m.id]; go(); }
-      else if (!runs) delete waiting[m.id];
+      if (waiting[m.id]) { const go = waiting[m.id]; delete waiting[m.id]; go(); }
     }
     resolveRoot();
   }
@@ -208,8 +182,7 @@ const LEMONBOX = (function () {
     });
   }
 
-  // Tools wait here until the tab is built and the rank check has unlocked them.
-  // A locked tool's code never runs.
+  // Tools wait here until the tab is built, then all of them start.
   function run(id, fn) {
     waiting[id] = () => {
       try { const w = moduleWindow(id); fn(w, w); }
@@ -221,11 +194,17 @@ const LEMONBOX = (function () {
 })();
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// TOOL: Rank Script Guide (Canada) v0.2.1 (unlocks at R1) — verbatim from wme-rank-script-guide.user.js (header removed)
+// TOOL: Rank Script Guide (Canada) v0.2.2 (suggested from R1) — verbatim from wme-rank-script-guide.user.js (header removed)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
-/* How it works (v0.2.1)
+/* How it works (v0.2.2)
+ * v0.2.2: Lemon Box no longer locks tools. The "Yours" r below is now the rank each Lemon Box
+ *         tool is SUGGESTED for: every tool runs, and one above your rank shows a note saying it
+ *         may not be much use yet. Mentoring focus per rank (RANK_FOCUS: R1 segments, R2 places,
+ *         R3 URs and how segments and places fit together, R4 routing) is shown for each rank and
+ *         used in those notes. Routing tools are suggested from R4: Route Callouts (was R2), the new
+ *         PLR U-turn Tester, Traffic Watch, and WME Route Checker / Route Speeds (was R2).
  * v0.2.1: opens on Lemon Box's "View as" rank when one is set (any rank R1-R6), so the guide and
  *         the rank locks show the same rank. The rank buttons still pick any rank.
  * v0.2.0: part of Lemon Box. The "Yours" entries below are also Lemon Box's rank locks: each
@@ -255,7 +234,7 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
   const SCRIPT_ID = 'wme-rank-script-guide';
   const SCRIPT_NAME = 'Rank Script Guide (Canada)';
-  const VERSION = '0.2.1';
+  const VERSION = '0.2.2';
   const LEMONBOX_VIEW_KEY = 'wme-lemon-box-view-as'; // set by Lemon Box's "View as"
   const DATA_AS_OF = '2026-12-03';
   const SETTINGS_KEY = 'wme-rank-script-guide-settings';
@@ -263,6 +242,9 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
   const CANADA_MAIN_URL = 'https://www.waze.com/discuss/t/main-page/375323';
 
   // ---------- data ----------
+  // Mentoring focus per rank (LemonCitron's framework). R5-R6 not set yet.
+  // build-toolbox.mjs reads this too, for Lemon Box's "suggested from" notes.
+  const RANK_FOCUS = { 1: 'segments', 2: 'places', 3: 'solving URs, and how segments and places fit together', 4: 'routing' };
   // r = rank 1-6 (not 0-based).
   const RANKS = [
     {
@@ -322,7 +304,7 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
   const SCRIPTS = [
     // R1
     { id: 'rankguide', r: 1, name: 'Rank Script Guide (Canada)', status: 'yours',
-      what: 'This guide. In Lemon Box it also locks each Lemon Box tool until your rank reaches the one listed here' },
+      what: 'This guide. In Lemon Box it also sets the rank each Lemon Box tool is suggested for' },
     { id: 'toolbox', r: 1, name: 'WME Toolbox', start: true, status: 'active',
       what: 'Shows segment locks, fixes junction nodes with the Q key, measures roads',
       url: 'https://www.waze.com/discuss/search?q=WME%20Toolbox' },
@@ -355,8 +337,6 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
       what: 'Adds house numbers quickly; shows where each house number routes to (Quick HN: not checked)' },
     { id: 'speedhelper', r: 2, name: 'WME Speedhelper', status: 'active',
       what: 'Speed limit entry' },
-    { id: 'route', r: 2, name: 'WME Route Checker / WME Route Speeds (MapOMatic fork)', status: 'unchecked',
-      what: 'Checks routing between two segments after an edit' },
     { id: 'roadsel', r: 2, name: 'WME Road Selector', status: 'active', bulk: true,
       what: 'Selects many segments at once by a condition (name, type, city)' },
     { id: 'scissors', r: 2, name: 'WME Segment Scissors', status: 'active',
@@ -365,8 +345,6 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
       what: 'Checks Google links on places' },
     { id: 'gis', r: 2, name: 'WME Geometries / WME GIS Layers', status: 'active', bulk: true,
       what: 'Overlay KML/GPX/GeoJSON files or municipal GIS data as a reference (Canadian GIS coverage not checked)' },
-    { id: 'callouts', r: 2, name: 'Route Callouts', status: 'yours',
-      what: 'Checks turn instructions and announcement distances. Read-only, so safe early' },
     // R3
     { id: 'closures', r: 3, name: 'WME Closures Toolkit', status: 'active',
       what: 'Recurring and queued road closures' },
@@ -401,10 +379,16 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
     { id: 'koi', r: 4, name: 'WME RAPID KOI ROADS', status: 'active',
       what: 'Works faster through Project Koifish road suggestions (Canada: ignore the "off-road/not maintained" reason)',
       url: 'https://www.waze.com/discuss/search?q=WME%20RAPID%20KOI%20ROADS' },
+    { id: 'route', r: 4, name: 'WME Route Checker / WME Route Speeds (MapOMatic fork)', status: 'unchecked',
+      what: 'Checks routing between two segments after an edit' },
+    { id: 'callouts', r: 4, name: 'Route Callouts', status: 'yours',
+      what: 'Checks turn instructions and announcement distances. Read-only' },
+    { id: 'plruturn', r: 4, name: 'PLR U-turn Tester', status: 'yours',
+      what: 'Estimates how much time a U-turn at the end of a parking lot road would save over the way around the lot, to decide whether it is worth mapping. Read-only' },
     { id: 'trafficwatch', r: 4, name: 'Traffic Watch', status: 'yours',
       what: 'Live traffic at a complex intersection, to judge whether a junction box is needed' },
     { id: 'lemonbox', r: 4, name: 'Lemon Box (all of yours)', status: 'yours',
-      what: 'Each tool unlocks at the rank listed for it here; every tool is open from R4' },
+      what: 'Every tool runs at any rank; each notes the rank it is suggested for here' },
     // R5
     { id: 'datastore', r: 5, name: 'WME Data Store', status: 'unchecked',
       what: 'Collects cities, places, segments or URs while you pan, for a raid or audit list' },
@@ -478,7 +462,7 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
       // Snapshot
       box.append(el('div', { style: 'margin:6px 0;color:#444' },
-        `R${info.r} · ${info.title} · ${info.edits} · radius ${info.radius} · focus: ${info.focus}`));
+        `R${info.r} · ${info.title} · ${info.edits} · radius ${info.radius} · focus: ${info.focus}${RANK_FOCUS[info.r] ? ` · mentoring focus: ${RANK_FOCUS[info.r]}` : ''}`));
 
       // What you can edit
       box.append(el('details', { open: true, style: 'margin-bottom:6px' },
@@ -643,7 +627,7 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// TOOL: RPP Lock Harmonizer v0.11.0 (unlocks at R3) — verbatim from wme-rpp-lock-harmonizer.user.js (header removed)
+// TOOL: RPP Lock Harmonizer v0.11.0 (suggested from R3) — verbatim from wme-rpp-lock-harmonizer.user.js (header removed)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
 
@@ -1928,7 +1912,7 @@ LEMONBOX.run("wme-rpp-lock-harmonizer", function (window, unsafeWindow) {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// TOOL: RA to Standard Road v0.2.0 (unlocks at R3) — verbatim from wme-ra-to-standard-road.user.js (header removed)
+// TOOL: RA to Standard Road v0.2.0 (suggested from R3) — verbatim from wme-ra-to-standard-road.user.js (header removed)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 LEMONBOX.run("wme-ra-to-standard-road", function (window, unsafeWindow) {
 
@@ -2198,7 +2182,7 @@ LEMONBOX.run("wme-ra-to-standard-road", function (window, unsafeWindow) {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// TOOL: Route Callouts v0.3.1 (unlocks at R2) — verbatim from wme-route-callouts.user.js (header removed)
+// TOOL: Route Callouts v0.3.1 (suggested from R4) — verbatim from wme-route-callouts.user.js (header removed)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 LEMONBOX.run("wme-route-callouts", function (window, unsafeWindow) {
 
@@ -3221,7 +3205,571 @@ LEMONBOX.run("wme-route-callouts", function (window, unsafeWindow) {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// TOOL: Traffic Watch v0.3.0 (unlocks at R4) — verbatim from wme-traffic-watch.user.js (header removed)
+// TOOL: PLR U-turn Tester v0.1.0 (suggested from R4) — verbatim from wme-plr-uturn-tester.user.js (header removed)
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+LEMONBOX.run("wme-plr-uturn-tester", function (window, unsafeWindow) {
+
+/* How it works (v0.1.0)
+ * The question: a driver is on parking lot road segment S, heading toward node N, and wants to
+ * get to the exit (segment D). Would a U-turn at N save a meaningful amount of time compared
+ * with driving on around the lot? In Canada U-turns are generally not mapped on PLRs, except
+ * where they really help (street-corner gas stations, for example). This gives a number for it.
+ *
+ * Select S first, then Ctrl+click D. N is the end of S farther from D (or pick the A or B end).
+ * Times are measured from P, the midpoint of S, with the driver facing N.
+ *
+ * WITH the U-turn (estimate):  P -> N, U-turn, N -> back along S, then the server's route on to D.
+ *   1. The routing server is asked for P -> D. It may start either way along S, so the reply
+ *      shows which end it leaves by. If it leaves by M (the other end), that route is what a
+ *      driver gets after turning around: time = 2 x (half of S) + U-turn cost + route time.
+ *   2. If it leaves by N, the fastest way to D already goes through N, so a U-turn would not be
+ *      used: the verdict is "Not needed".
+ *   The U-turn cost is a setting (default 20 s, an ESTIMATE: Waze does not publish its U-turn
+ *   penalty). The server cannot route a U-turn that is not on the live map, which is why this
+ *   side is estimated locally.
+ *
+ * WITHOUT the U-turn (routing server): the driver must carry on through N.
+ *   For each segment E that S may turn into at N (turn arrow allowed, direction allowed), the
+ *   server is asked for midpoint(E) -> D. Again the server may set off either way along E. If it
+ *   sets off away from N, that is a real route: time = half of S + half of E + route time. If it
+ *   sets off back toward N (a U-turn the driver cannot make), the search moves one segment on:
+ *   the segments E may turn into at its far end are tried the same way (up to 3 segments deep,
+ *   at most "max requests" requests). A dead end on the way counts as a dead-end U-turn (Waze
+ *   allows those) at the same U-turn cost. The fastest of these is the way around.
+ *   Turn delays at the junctions inside the lot are not included on either side.
+ *
+ * VERDICT: saving = without - with. "Worth mapping" when the saving is at least the seconds AND
+ * the percent thresholds (defaults 30 s and 25 %); "Borderline" when only one is met; otherwise
+ * "Not worth it". Thresholds are settings.
+ *
+ * Turn arrows and directions are read from WME (so unsaved edits count); routes come from the
+ * live map, which only changes after edits are saved and the map updates. To confirm after
+ * mapping a U-turn, save, wait for the map update, then route through it with Route Callouts.
+ * Nothing on the map is edited or saved. The routes compared are drawn on a map layer.
+ */
+
+(function () {
+  'use strict';
+
+  const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+  const SCRIPT_ID = 'wme-plr-uturn-tester';
+  const SCRIPT_NAME = 'PLR U-turn Tester';
+  const VERSION = '0.1.0';
+  const SETTINGS_KEY = 'wme-plr-uturn-tester-settings';
+  const LAYER = 'wme_plr_uturn_tester';
+  const PLR = 20; // road type: parking lot road
+
+  /* ENGINE START (no WME dependencies, so it can be tested on its own) */
+  const Engine = (() => {
+    const toRad = d => (d * Math.PI) / 180;
+    function hav(a, b) {
+      const R = 6371008.8;
+      const dLat = toRad(b[1] - a[1]), dLon = toRad(b[0] - a[0]);
+      const s = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+    }
+    function lineLength(coords) {
+      let t = 0;
+      for (let i = 1; i < coords.length; i++) t += hav(coords[i - 1], coords[i]);
+      return t;
+    }
+    function lineMidpoint(coords) {
+      let half = lineLength(coords) / 2;
+      for (let i = 1; i < coords.length; i++) {
+        const d = hav(coords[i - 1], coords[i]);
+        if (half <= d && d > 0) {
+          const f = half / d;
+          return [coords[i - 1][0] + (coords[i][0] - coords[i - 1][0]) * f, coords[i - 1][1] + (coords[i][1] - coords[i - 1][1]) * f];
+        }
+        half -= d;
+      }
+      return coords[0];
+    }
+    const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+    // Time of one server route. The first and last segments are only partly driven (the route
+    // starts and ends at points on them); their times are scaled by the part driven, measured on
+    // the route geometry, so it does not matter whether the server reports them whole or in part.
+    function routeTiming(resp, coordsXY, timeKey) {
+      const res = (resp && resp.results) || [];
+      const n = res.length;
+      if (!n) throw new Error('The routing server returned an empty route.');
+      const coords = (coordsXY || []).map(c => (Array.isArray(c) ? c : [c.x, c.y]));
+      const T = r => (timeKey === 'live' ? num(r.crossTime) : (num(r.crossTimeWithoutRealTime) ?? num(r.crossTime))) || 0;
+      const cum = [0];
+      for (let k = 1; k < coords.length; k++) cum[k] = cum[k - 1] + hav(coords[k - 1], coords[k]);
+      const total = cum.length ? cum[cum.length - 1] : 0;
+      const idx = [0];
+      for (let i = 1; i < n; i++) {
+        const p = [res[i].path.x, res[i].path.y];
+        let best = idx[i - 1], bd = Infinity;
+        for (let k = idx[i - 1]; k < coords.length; k++) {
+          const d = hav(coords[k], p);
+          if (d < bd) { bd = d; best = k; }
+          if (d < 0.5) break;
+        }
+        idx[i] = best;
+      }
+      let time = 0;
+      for (let i = 0; i < n; i++) {
+        const r = res[i];
+        let t = T(r);
+        if ((i === 0 || i === n - 1) && coords.length > 1 && num(r.length) > 0) {
+          const driven = (i + 1 < n ? cum[idx[i + 1]] : total) - cum[idx[i]];
+          if (driven < r.length) t *= Math.max(0, driven) / r.length;
+        }
+        time += t;
+      }
+      const r0 = res[0];
+      return {
+        time,
+        length: total,
+        n,
+        segIds: res.map(r => (r.path ? r.path.segmentId : null)),
+        // The node where the route leaves its first segment (null if it ends on it).
+        leavePoint: n > 1 && res[1].path ? [res[1].path.x, res[1].path.y] : null,
+        // Speed on the first segment (m/s), to time the part of it the route does not cover.
+        firstSpeed: num(r0.length) > 0 && T(r0) > 0 ? r0.length / T(r0) : null,
+        coords,
+      };
+    }
+
+    // Which of two node positions a point is (within tol metres), or null.
+    function whichEnd(pt, a, b, tol = 10) {
+      if (!pt) return null;
+      const da = hav(pt, a), db = hav(pt, b);
+      if (Math.min(da, db) > tol) return null;
+      return da <= db ? 'a' : 'b';
+    }
+
+    function verdict(withU, withoutU, minSec, minPct) {
+      const save = withoutU - withU;
+      const pct = withoutU > 0 ? (100 * save) / withoutU : 0;
+      const okS = save >= minSec, okP = pct >= minPct;
+      const level = save <= 0 ? 'no' : okS && okP ? 'yes' : okS || okP ? 'maybe' : 'no';
+      return { save, pct, level };
+    }
+
+    return { hav, lineLength, lineMidpoint, routeTiming, whichEnd, verdict };
+  })();
+  /* ENGINE END */
+
+  function init() {
+    const sdk = PAGE.getWmeSdk({ scriptId: SCRIPT_ID, scriptName: SCRIPT_NAME });
+    let ui = {};
+    let plain = [];
+    let drawn = null; // { withLine, withoutLine, node, seg }
+    let busy = false;
+    let layerOk = false;
+
+    const DEF = {
+      end: 'auto', minSec: 30, minPct: 25, uturnCost: 20, timeKey: 'typical',
+      fallbackKmh: 10, maxRequests: 8, maxDepth: 3, allowUturns: true, showMap: true,
+    };
+    const settings = Object.assign({}, DEF);
+    try {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      if (['auto', 'a', 'b'].includes(s.end)) settings.end = s.end;
+      if (['typical', 'live'].includes(s.timeKey)) settings.timeKey = s.timeKey;
+      for (const k of ['minSec', 'minPct', 'uturnCost', 'fallbackKmh', 'maxRequests', 'maxDepth']) if (Number.isFinite(s[k]) && s[k] >= 0) settings[k] = s[k];
+      for (const k of ['allowUturns', 'showMap']) if (typeof s[k] === 'boolean') settings[k] = s[k];
+    } catch (e) { /* defaults */ }
+    const save = () => { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* */ } };
+
+    const fmtTime = s => { s = Math.round(s); const m = Math.floor(Math.abs(s) / 60); return m ? `${s < 0 ? '-' : ''}${m} min ${String(Math.abs(s) % 60).padStart(2, '0')} s` : `${s} s`; };
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    // ---------- routing server (same request as Route Callouts) ----------
+    function routingUrl() {
+      let rc = '';
+      try { rc = String(sdk.Settings.getRegionCode() || '').toLowerCase(); } catch (e) { /* */ }
+      const AM = 'https://routing-livemap-am.waze.com/RoutingManager/routingRequest';
+      const ROW = 'https://routing-livemap-row.waze.com/RoutingManager/routingRequest';
+      if (rc === 'il') return 'https://routing-livemap-il.waze.com/RoutingManager/routingRequest';
+      if (rc === 'usa' || rc === 'us' || rc === 'na') return AM;
+      if (rc === 'row') return ROW;
+      try { return sdk.Map.getMapCenter().lon < -30 ? AM : ROW; } catch (e) { return AM; }
+    }
+    function requestRoute(a, b) {
+      const params = {
+        from: `x:${a[0]} y:${a[1]}`, to: `x:${b[0]} y:${b[1]}`, at: 0,
+        returnJSON: 'true', returnGeometries: 'true', returnInstructions: 'true',
+        timeout: 60000, nPaths: 1, clientVersion: '4.0.0',
+        type: settings.timeKey === 'live' ? 'TIME' : 'HISTORIC_TIME', vehicleType: 'PRIVATE',
+        options: `AVOID_TOLL_ROADS:f,AVOID_PRIMARIES:f,AVOID_FERRIES:f,AVOID_DANGEROUS_TURNS:f,ALLOW_UTURNS:${settings.allowUturns ? 't' : 'f'},AVOID_LONG_TRAILS:t`,
+      };
+      const url = `${routingUrl()}?${Object.entries(params).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
+      return new Promise((resolve, reject) => {
+        GM_xmlhttpRequest({
+          method: 'GET', url, timeout: 60000,
+          onload: r => {
+            if (r.status !== 200) return reject(new Error(`Routing server answered HTTP ${r.status}.`));
+            let j;
+            try { j = JSON.parse(r.responseText); } catch (e) { return reject(new Error('Routing server reply was not JSON.')); }
+            if (j.error) return reject(new Error(String(j.error).replace('|', ' — ')));
+            const first = j.alternatives && j.alternatives.length ? j.alternatives[0] : j.response ? { response: j.response, coords: j.coords } : null;
+            if (!first) return reject(new Error('Unexpected reply from the routing server.'));
+            resolve(Engine.routeTiming(first.response, first.coords, settings.timeKey));
+          },
+          onerror: () => reject(new Error('Could not reach the routing server.')),
+          ontimeout: () => reject(new Error('Routing server timed out.')),
+        });
+      });
+    }
+
+    // ---------- WME data ----------
+    const getSeg = id => { try { return sdk.DataModel.Segments.getById({ segmentId: Number(id) }) || null; } catch (e) { return null; } };
+    const getNode = id => { try { return sdk.DataModel.Nodes.getById({ nodeId: Number(id) }) || null; } catch (e) { return null; } };
+    const coordsOf = sg => sg.geometry.coordinates;
+    // Position of the node at one end of a segment, from the segment's own geometry.
+    const endPos = (sg, nodeId) => { const g = coordsOf(sg); return nodeId === sg.fromNodeId ? g[0] : g[g.length - 1]; };
+    const otherNode = (sg, nodeId) => (nodeId === sg.fromNodeId ? sg.toNodeId : sg.fromNodeId);
+    // Can a car leave node `nodeId` along segment sg?
+    const canLeave = (sg, nodeId) => sg.isTwoWay || (nodeId === sg.fromNodeId ? sg.isAtoB : sg.isBtoA);
+    const canEnter = (sg, nodeId) => sg.isTwoWay || (nodeId === sg.toNodeId ? sg.isAtoB : sg.isBtoA);
+    function turnAllowed(from, nodeId, to) {
+      try { return !!sdk.DataModel.Turns.isTurnAllowed({ fromSegmentId: from, nodeId, toSegmentId: to }); }
+      catch (e) { return null; }
+    }
+    function exitsAt(fromSeg, nodeId) {
+      const nd = getNode(nodeId);
+      const out = [], notes = [];
+      for (const sid of (nd && nd.connectedSegmentIds) || []) {
+        if (sid === fromSeg.id) continue;
+        const sg = getSeg(sid);
+        if (!sg || !sg.geometry) { notes.push(`segment ${sid} is not loaded`); continue; }
+        if (!canLeave(sg, nodeId)) continue;
+        const ok = turnAllowed(fromSeg.id, nodeId, sid);
+        if (ok === false) continue;
+        out.push(sg);
+      }
+      return { nd, out, notes };
+    }
+
+    function selectedTwo() {
+      let s = null;
+      try { s = sdk.Editing.getSelection(); } catch (e) { /* */ }
+      if (!s || s.objectType !== 'segment' || !s.ids || s.ids.length !== 2) return null;
+      const segs = [s.ids[0], s.ids[1]].map(getSeg);
+      return segs.some(x => !x || !x.geometry) ? null : segs;
+    }
+
+    // ---------- section state (Lemon Box: this tool lives in a collapsible <details>) ----------
+    const section = () => (ui.out ? ui.out.closest('details') : null);
+    const sectionOpen = () => { const d = section(); return !d || d.open; };
+
+    // ---------- map ----------
+    function ensureLayer() {
+      if (layerOk) return true;
+      const ctx = {
+        getLabel: ({ feature }) => (feature && feature.properties && feature.properties.label) || '',
+        getColor: ({ feature }) => (feature && feature.properties && feature.properties.color) || '#1a73e8',
+        getDash: ({ feature }) => (feature && feature.properties && feature.properties.dash) || 'solid',
+      };
+      const rules = [
+        { predicate: p => p.kind === 'line', style: { strokeColor: '${getColor}', strokeWidth: 7, strokeOpacity: 0.75, strokeDashstyle: '${getDash}' } },
+        { predicate: p => p.kind === 'node', style: { pointRadius: 10, fillColor: '#7b1fa2', fillOpacity: 0.95, strokeColor: '#fff', strokeWidth: 2, label: '${getLabel}', fontColor: '#fff', fontSize: '12px', fontWeight: 'bold' } },
+        { predicate: p => p.kind === 'end', style: { pointRadius: 8, fillColor: '#2e7d32', fillOpacity: 1, strokeColor: '#fff', strokeWidth: 2, label: '${getLabel}', fontColor: '#fff', fontSize: '11px', fontWeight: 'bold' } },
+      ];
+      try { sdk.Map.addLayer({ layerName: LAYER, styleContext: ctx, styleRules: rules }); layerOk = true; }
+      catch (e) { console.warn(`${SCRIPT_NAME}: map layer unavailable`, e); }
+      return layerOk;
+    }
+    function dropLayer() {
+      if (!layerOk) return;
+      try { sdk.Map.removeLayer({ layerName: LAYER }); layerOk = false; }
+      catch (e) { try { sdk.Map.removeAllFeaturesFromLayer({ layerName: LAYER }); } catch (e2) { /* */ } }
+    }
+    // Let clicks through to WME's own layers (the drawing is display-only).
+    function passThrough(featureId) {
+      const apply = () => {
+        let el = null;
+        try { el = sdk.Map.getFeatureDomElement({ layerName: LAYER, featureId }); } catch (e) { /* */ }
+        if (!el || !el.style) return false;
+        el.style.pointerEvents = 'none';
+        const svg = el.ownerSVGElement;
+        if (svg) svg.style.pointerEvents = 'none';
+        const div = (el.closest && el.closest('.olLayerDiv')) || (svg && svg.parentElement) || null;
+        if (div && div.style) div.style.pointerEvents = 'none';
+        return true;
+      };
+      if (!apply()) setTimeout(apply, 0);
+    }
+    function drawMap() {
+      if (!settings.showMap || !drawn || !sectionOpen()) { dropLayer(); return; }
+      dropLayer();
+      if (!ensureLayer()) return;
+      const f = [];
+      let id = 0;
+      const line = (c, color, dash) => { if (c && c.length > 1) f.push({ id: `ut${id++}`, type: 'Feature', geometry: { type: 'LineString', coordinates: c }, properties: { kind: 'line', color, dash } }); };
+      const pt = (c, kind, label) => f.push({ id: `ut${id++}`, type: 'Feature', geometry: { type: 'Point', coordinates: c }, properties: { kind, label } });
+      for (const c of drawn.withoutLines) line(c, '#d93025', 'dash');
+      for (const c of drawn.withLines) line(c, '#188038', 'solid');
+      pt(drawn.node, 'node', 'U');
+      pt(drawn.p, 'end', 'P');
+      pt(drawn.d, 'end', 'D');
+      try { sdk.Map.addFeaturesToLayer({ layerName: LAYER, features: f }); }
+      catch (e) { for (const x of f) try { sdk.Map.addFeatureToLayer({ layerName: LAYER, feature: x }); } catch (e2) { /* */ } }
+      if (f.length) passThrough(f[0].id);
+    }
+
+    // Part of a segment's geometry between its midpoint and one end (for drawing).
+    function halfLine(sg, towardNode) {
+      const g = coordsOf(sg), mid = Engine.lineMidpoint(g);
+      const len = Engine.lineLength(g);
+      const out = [mid];
+      let acc = 0;
+      if (towardNode === sg.toNodeId) {
+        for (let i = 1; i < g.length; i++) { acc += Engine.hav(g[i - 1], g[i]); if (acc > len / 2) out.push(g[i]); }
+      } else {
+        for (let i = g.length - 2; i >= 0; i--) { acc += Engine.hav(g[i + 1], g[i]); if (acc > len / 2) out.push(g[i]); }
+      }
+      return out;
+    }
+
+    // ---------- the test ----------
+    function setStatus(t) { ui.status.textContent = t; }
+    const fallbackSpeed = () => Math.max(1, settings.fallbackKmh) / 3.6;
+    const segTime = (sg, v) => Engine.lineLength(coordsOf(sg)) / (v || fallbackSpeed());
+
+    async function test() {
+      if (busy) return;
+      const segs = selectedTwo();
+      if (!segs) return setStatus('Select the PLR segment first, then Ctrl+click the exit (or destination) segment, then click Test.');
+      const [S, D] = segs;
+      if (S.id === D.id) return setStatus('Pick two different segments.');
+      busy = true;
+      ui.run.disabled = true;
+      plain = [];
+      drawn = null;
+      dropLayer();
+      const notes = [];
+      try {
+        if (S.roadType !== PLR) notes.push(`Segment ${S.id} is not a parking lot road (road type ${S.roadType}). Tested anyway.`);
+        const pS = Engine.lineMidpoint(coordsOf(S)), pD = Engine.lineMidpoint(coordsOf(D));
+        let N;
+        if (settings.end === 'a') N = S.fromNodeId;
+        else if (settings.end === 'b') N = S.toNodeId;
+        else N = Engine.hav(endPos(S, S.fromNodeId), pD) >= Engine.hav(endPos(S, S.toNodeId), pD) ? S.fromNodeId : S.toNodeId;
+        if (N === null || N === undefined) throw new Error('That end of the segment has no node.');
+        const M = otherNode(S, N);
+        const posN = endPos(S, N), posM = endPos(S, M);
+        const endName = N === S.fromNodeId ? 'A' : 'B';
+        if (!S.isTwoWay) throw new Error(`Segment ${S.id} is one-way, so there is no lane to U-turn into. Nothing to test.`);
+        const ex = exitsAt(S, N);
+        if (ex.nd && (ex.nd.connectedSegmentIds || []).length <= 1) {
+          throw new Error(`Node ${N} (${endName} end) is a dead end. Waze allows U-turns at dead ends without a turn arrow, so there is nothing to test.`);
+        }
+        notes.push(...ex.notes.map(t => `At node ${N}: ${t}.`));
+        const uNow = turnAllowed(S.id, N, S.id);
+        drawn = { node: posN, p: pS, d: pD, withLines: [], withoutLines: [] };
+
+        // 1. With the U-turn.
+        setStatus('Asking the routing server for the route back the other way…');
+        const W = await requestRoute(pS, pD);
+        if (W.segIds[0] !== S.id) notes.push(`The server started the route on segment ${W.segIds[0]}, not ${S.id}. Results may be off.`);
+        const vS = W.firstSpeed || fallbackSpeed();
+        const tHalfS = Engine.lineLength(coordsOf(S)) / 2 / vS;
+        const leaves = Engine.whichEnd(W.leavePoint, posN, posM);
+        drawn.withLines.push(W.coords);
+        if (leaves === 'a') {
+          // The best route already goes through N.
+          render({ S, D, N, endName, uNow, notNeeded: true, W, notes });
+          drawMap();
+          return;
+        }
+        if (leaves === null) notes.push('Could not tell which end of the segment the server left by; assumed the far end from the U-turn.');
+        const withU = 2 * tHalfS + settings.uturnCost + W.time;
+        drawn.withLines.push(halfLine(S, N));
+
+        // 2. Without the U-turn: carry on through N.
+        const queue = ex.out.map(E => ({ seg: E, at: N, acc: tHalfS, chain: [S.id], lines: [halfLine(S, N)], depth: 1 }));
+        if (!queue.length) notes.push(`No turn out of node ${N} is allowed from segment ${S.id}. Without a U-turn, a driver there is stuck.`);
+        const cands = [];
+        let requests = 1;
+        const best = () => (cands.length ? Math.min(...cands.map(c => c.total)) : Infinity);
+        while (queue.length && requests < 1 + settings.maxRequests) {
+          queue.sort((x, y) => x.acc - y.acc);
+          const it = queue.shift();
+          const E = it.seg, F = otherNode(E, it.at);
+          if (it.acc >= best()) continue;
+          if (E.id === S.id) continue; // looped back to the start
+          const line = [...it.lines, coordsOf(E)];
+          if (E.id === D.id) {
+            cands.push({ total: it.acc + segTime(E) / 2, chain: [...it.chain, E.id], how: 'reaches the destination segment directly', lines: line });
+            continue;
+          }
+          setStatus(`Routing the way around: request ${requests} of up to ${settings.maxRequests} (from segment ${E.id})…`);
+          let R;
+          try { R = await requestRoute(Engine.lineMidpoint(coordsOf(E)), pD); }
+          catch (e) { notes.push(`Request from segment ${E.id} failed: ${e.message}`); requests++; continue; }
+          requests++;
+          const vE = R.segIds[0] === E.id && R.firstSpeed ? R.firstSpeed : fallbackSpeed();
+          const tE = segTime(E, vE);
+          const posAt = endPos(E, it.at), posF = F !== null && F !== undefined ? endPos(E, F) : null;
+          const dir = posF ? Engine.whichEnd(R.leavePoint, posF, posAt) : null; // 'a' = away from N side
+          if (R.segIds[0] !== E.id) { notes.push(`From segment ${E.id} the server started on segment ${R.segIds[0]}; skipped.`); continue; }
+          if (dir === 'a' || (R.n === 1)) {
+            cands.push({ total: it.acc + tE / 2 + R.time, chain: [...it.chain, E.id], how: 'then the server route', lines: [...it.lines, halfLine(E, F), R.coords] });
+            continue;
+          }
+          // The server set off back toward the junction we came from: go one segment further.
+          if (F === null || F === undefined) continue;
+          const fn = getNode(F);
+          const nConn = ((fn && fn.connectedSegmentIds) || []).length;
+          if (nConn === 1) {
+            // Dead end: Waze allows the U-turn there; then the server's route (which went back) applies.
+            cands.push({ total: it.acc + tE + settings.uturnCost + tE / 2 + R.time, chain: [...it.chain, E.id], how: 'dead-end U-turn at its end, then the server route', lines: [...line, R.coords] });
+            continue;
+          }
+          if (it.depth >= settings.maxDepth) { notes.push(`Stopped searching past segment ${E.id} (depth limit).`); continue; }
+          if (!canEnter(E, F)) continue;
+          const next = exitsAt(E, F);
+          notes.push(...next.notes.map(t => `At node ${F}: ${t}.`));
+          for (const G of next.out) queue.push({ seg: G, at: F, acc: it.acc + tE, chain: [...it.chain, E.id], lines: line, depth: it.depth + 1 });
+        }
+        if (queue.length) notes.push(`Stopped after ${settings.maxRequests} requests; ${queue.length} branch${queue.length === 1 ? '' : 'es'} not tried. The way around may be a little faster than shown.`);
+        const bestC = cands.sort((x, y) => x.total - y.total)[0] || null;
+        if (bestC) drawn.withoutLines = bestC.lines;
+        render({ S, D, N, endName, uNow, W, withU, tHalfS, bestC, cands, notes });
+        drawMap();
+      } catch (e) {
+        console.error(e);
+        setStatus(`Failed: ${e.message}`);
+        ui.out.innerHTML = '';
+        drawn = null;
+      } finally {
+        busy = false;
+        ui.run.disabled = false;
+      }
+    }
+
+    function render(r) {
+      const uState = r.uNow === true ? 'allowed now (in WME)' : r.uNow === false ? 'not allowed now' : 'unknown';
+      const head = `Segment ${r.S.id} → destination segment ${r.D.id}. U-turn at node ${r.N} (${r.endName} end), currently ${uState}.`;
+      plain = [`${SCRIPT_NAME}: ${head}`];
+      let html = `<div style="margin-bottom:6px">${esc(head)}</div>`;
+      const box = (bg, fg, title, sub) => `<div style="padding:6px 8px;border-radius:4px;background:${bg};color:${fg};margin-bottom:6px"><b>${esc(title)}</b><div style="font-size:12px">${esc(sub)}</div></div>`;
+      if (r.notNeeded) {
+        const sub = `From this segment the fastest way to the destination already goes through node ${r.N} (${fmtTime(r.W.time)}), so drivers would not use a U-turn there.`;
+        html += box('#e8f0fe', '#0b3d91', 'Not needed', sub);
+        plain.push(`Not needed: ${sub}`);
+        if (r.uNow === true) plain.push('The U-turn is allowed now; it adds nothing for this destination.');
+      } else if (!r.bestC) {
+        const sub = 'No way around was found (no turns allowed out of the node, or every request failed). If drivers cannot get out without it, the U-turn is needed.';
+        html += box('#fff3e0', '#8a4b00', 'No way around found', sub);
+        plain.push(`No way around found: ${sub}`);
+        html += `<div>With the U-turn: <b>${fmtTime(r.withU)}</b></div>`;
+      } else {
+        const v = Engine.verdict(r.withU, r.bestC.total, settings.minSec, settings.minPct);
+        const words = { yes: ['Worth mapping', '#e6f4ea', '#0d652d'], maybe: ['Borderline', '#fff8e1', '#7a5b00'], no: ['Not worth it', '#fce8e6', '#a50e0e'] }[v.level];
+        const sub = v.save > 0 ? `Saves about ${fmtTime(v.save)} (${Math.round(v.pct)} %) of the way around. Thresholds: ${settings.minSec} s and ${settings.minPct} %.`
+          : `The way around is as fast or faster (${fmtTime(-v.save)} slower with the U-turn).`;
+        html += box(words[1], words[2], words[0], sub);
+        plain.push(`${words[0]}: ${sub}`);
+        const rows = [
+          ['With the U-turn (estimate)', r.withU, `U-turn ${settings.uturnCost} s + back along the segment ${fmtTime(2 * r.tHalfS)} + route ${fmtTime(r.W.time)}`],
+          ['Way around (routing server)', r.bestC.total, `via ${r.bestC.chain.slice(1).join(' → ')}, ${r.bestC.how}`],
+        ];
+        html += '<table style="width:100%;border-collapse:collapse;font-size:12px">';
+        for (const [k, t, how] of rows) {
+          html += `<tr style="border-top:1px solid #eee"><td style="padding:3px 4px">${esc(k)}<div style="color:#777;font-size:11px">${esc(how)}</div></td><td style="padding:3px 4px;text-align:right;white-space:nowrap"><b>${fmtTime(t)}</b></td></tr>`;
+          plain.push(`- ${k}: ${fmtTime(t)} (${how})`);
+        }
+        html += '</table>';
+        if (r.cands.length > 1) {
+          html += `<details style="margin-top:4px"><summary style="font-size:12px">All ways around tried (${r.cands.length})</summary><ol style="margin:4px 0 0 18px;padding:0;font-size:11px">`;
+          for (const c of r.cands) html += `<li>${fmtTime(c.total)}: via ${esc(c.chain.slice(1).join(' → '))}</li>`;
+          html += '</ol></details>';
+        }
+      }
+      html += '<div style="font-size:11px;color:#777;margin-top:6px">Measured from the middle of the segment, facing the U-turn node. Green = with the U-turn, red dashed = the way around. Turn delays inside the lot are not included; the U-turn cost is an estimate.</div>';
+      if (r.notes.length) {
+        html += `<ul style="font-size:11px;color:#8a4b00;margin:6px 0 0 16px;padding:0">${r.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+        plain.push(...r.notes.map(n => `Note: ${n}`));
+      }
+      ui.out.innerHTML = html;
+      setStatus('Done.');
+    }
+
+    // ---------- tab ----------
+    async function buildTab() {
+      const { tabLabel, tabPane } = await sdk.Sidebar.registerScriptTab();
+      tabLabel.textContent = 'U-turn';
+      tabLabel.title = SCRIPT_NAME;
+      const numIn = (k, text, unit, step = 1) => `<label style="display:block">${text} <input type="number" class="ut-num" data-k="${k}" min="0" step="${step}" style="width:55px"> ${unit}</label>`;
+      tabPane.innerHTML = `
+        <div style="padding:8px;font-size:13px">
+          <h4 style="margin:0 0 6px">${SCRIPT_NAME} <small>v${VERSION}</small></h4>
+          <p style="margin:0 0 8px">Select the parking lot road segment, then Ctrl+click the exit (or wherever drivers head). Compares a U-turn at the end of the segment with the way around the lot. Nothing is edited.</p>
+          <label style="display:block;margin-bottom:6px">U-turn at <select id="ut-end"><option value="auto">The end farther from the exit</option><option value="a">The A end</option><option value="b">The B end</option></select></label>
+          <button id="ut-run" class="waze-btn waze-btn-small waze-btn-blue">Test U-turn</button>
+          <button id="ut-clear" class="waze-btn waze-btn-small waze-btn-white">Clear</button>
+          <button id="ut-copy" class="waze-btn waze-btn-small waze-btn-white">Copy</button>
+          <label style="display:block;margin-top:6px"><input type="checkbox" id="ut-map"> Draw both ways on the map</label>
+          <details style="margin-top:6px"><summary>Settings</summary>
+            <div style="margin:4px 0">
+              <div style="font-weight:bold">Worth mapping when it saves at least</div>
+              ${numIn('minSec', '', 's, and')}
+              ${numIn('minPct', '', '% of the way around')}
+              ${numIn('uturnCost', 'U-turn cost (estimate)', 's')}
+              <div style="font-size:11px;color:#666">Waze does not publish its U-turn penalty. Raise this to be stricter.</div>
+              <label style="display:block">Times <select id="ut-time"><option value="typical">Typical (historic)</option><option value="live">Live (with traffic)</option></select></label>
+              ${numIn('fallbackKmh', 'Lot speed when the server gives none', 'km/h')}
+              ${numIn('maxRequests', 'Max requests for the way around', '')}
+              ${numIn('maxDepth', 'Search up to', 'segments past the node')}
+              <label style="display:block"><input type="checkbox" id="ut-uturns"> Let the server use mapped U-turns elsewhere on the route</label>
+              <button id="ut-reset" class="waze-btn waze-btn-small waze-btn-white" style="margin-top:4px">Reset settings</button>
+            </div>
+          </details>
+          <div id="ut-status" style="margin-top:8px;font-style:italic"></div>
+          <div id="ut-out" style="margin-top:6px"></div>
+        </div>`;
+      const q = s => tabPane.querySelector(s);
+      ui = { run: q('#ut-run'), clear: q('#ut-clear'), copy: q('#ut-copy'), map: q('#ut-map'), end: q('#ut-end'),
+        time: q('#ut-time'), uturns: q('#ut-uturns'), reset: q('#ut-reset'), status: q('#ut-status'), out: q('#ut-out') };
+      const fill = () => {
+        ui.map.checked = settings.showMap; ui.end.value = settings.end; ui.time.value = settings.timeKey; ui.uturns.checked = settings.allowUturns;
+        tabPane.querySelectorAll('.ut-num').forEach(el => { el.value = settings[el.dataset.k]; });
+      };
+      fill();
+      ui.map.addEventListener('change', () => { settings.showMap = ui.map.checked; save(); drawMap(); });
+      ui.end.addEventListener('change', () => { settings.end = ui.end.value; save(); });
+      ui.time.addEventListener('change', () => { settings.timeKey = ui.time.value; save(); });
+      ui.uturns.addEventListener('change', () => { settings.allowUturns = ui.uturns.checked; save(); });
+      tabPane.querySelectorAll('.ut-num').forEach(el => el.addEventListener('change', () => {
+        const v = parseFloat(el.value);
+        if (Number.isFinite(v) && v >= 0) settings[el.dataset.k] = ['maxRequests', 'maxDepth'].includes(el.dataset.k) ? Math.max(1, Math.min(30, Math.round(v))) : v;
+        el.value = settings[el.dataset.k];
+        save();
+      }));
+      ui.reset.addEventListener('click', () => { Object.assign(settings, DEF); save(); fill(); });
+      ui.run.addEventListener('click', () => test());
+      ui.clear.addEventListener('click', () => { drawn = null; dropLayer(); plain = []; ui.out.innerHTML = ''; setStatus(''); });
+      ui.copy.addEventListener('click', async () => {
+        if (!plain.length) return setStatus('Nothing to copy yet.');
+        try { await navigator.clipboard.writeText(plain.join('\n')); setStatus('Copied.'); }
+        catch (e) { setStatus('Could not copy (browser blocked clipboard access).'); }
+      });
+      const d = section();
+      if (d) d.addEventListener('toggle', () => drawMap());
+      setStatus('Select the PLR segment, then Ctrl+click the exit segment.');
+    }
+
+    const start = () => buildTab().catch(e => console.error(`${SCRIPT_NAME}: could not build tab`, e));
+    if (sdk.State.isReady && sdk.State.isReady()) start();
+    else sdk.Events.once({ eventName: 'wme-ready' }).then(start);
+  }
+
+  (function waitForSdk() {
+    if (PAGE.SDK_INITIALIZED) PAGE.SDK_INITIALIZED.then(init);
+    else setTimeout(waitForSdk, 250);
+  })();
+})();
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// TOOL: Traffic Watch v0.3.0 (suggested from R4) — verbatim from wme-traffic-watch.user.js (header removed)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 LEMONBOX.run("wme-traffic-watch", function (window, unsafeWindow) {
 

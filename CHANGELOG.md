@@ -2,6 +2,33 @@
 
 Newest first. Tampermonkey installs a release once its version is on the main branch of this repo.
 
+## 1.11.0 — 2026-12-08
+
+**Rank locks become rank suggestions, and a new tool tests parking lot U-turns.**
+
+- **No more locks.** Every tool runs for every editor. A tool suggested for a higher rank than yours shows "suggested from R4" (for example) and a note that it may not be much use to you yet, with what it does.
+- **A focus for each rank:** R1 segments, R2 places, R3 solving URs and how segments and places fit together, R4 routing. The notes and the Rank Script Guide show it.
+- **Routing tools are suggested from R4:**
+
+  | Tool | Suggested from |
+  |---|---|
+  | Rank Script Guide (Canada) | R1 |
+  | RPP Lock Harmonizer | R3 |
+  | RA to Standard Road | R3 |
+  | Route Callouts | R4 (was R2) |
+  | PLR U-turn Tester | R4 |
+  | Traffic Watch | R4 |
+
+- **View as** still shows any rank R1 to R6, but now only changes which tools carry the note. The owner-only "tools run" view is gone, since every tool runs.
+- **New: PLR U-turn Tester v0.1.0.** Select the parking lot road segment, then Ctrl+click the exit (or wherever drivers head). The U-turn node is the end of the segment farther from the exit, or pick the A or B end.
+  - **The way around** comes from Waze's routing server: for each turn allowed out of the node, it asks for the route on to the exit. When the server tries to set off back through the node, it searches one segment further (up to 3 segments, 8 requests by default). A dead end on the way counts as a dead-end U-turn.
+  - **The U-turn** is estimated: back along the segment, plus a U-turn cost (default 20 s, an estimate), plus the server's route from there. The server can't route a U-turn that isn't on the live map yet.
+  - **Verdict:** Worth mapping when it saves at least 30 s and 25 % of the way around (both adjustable); Borderline when only one is met; Not worth it otherwise. Not needed when the fastest route already goes through the node.
+  - Both ways are drawn on the map (green with the U-turn, red dashed around), and the result can be copied for Discord or a PM.
+- **Rank Script Guide (Canada) v0.2.2:** lists PLR U-turn Tester, shows each rank's focus, and moves Route Callouts and the community WME Route Checker / Route Speeds from R2 to R4.
+- Build: `build-toolbox.mjs` reads the suggested ranks and focus from the guide; PLR U-turn Tester added.
+- No changes to the other tools: RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, Traffic Watch v0.3.0.
+
 ## 1.10.0 — 2026-12-07
 
 **View as now goes up as well as down.**
