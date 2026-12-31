@@ -41,6 +41,7 @@ import { join } from 'node:path';
 const GUIDE = 'wme-rank-script-guide.user.js';
 const MODULES = [
   GUIDE,
+  'wme-mall-mapper.user.js',
   'wme-rpp-lock-harmonizer.user.js',
   'wme-ra-to-standard-road.user.js',
   'wme-route-callouts.user.js',

@@ -2,6 +2,20 @@
 
 Newest first. Tampermonkey installs a release once its version is on the main branch of this repo.
 
+## 1.12.0 — 2026-12-31
+
+**A new tool maps the stores in a mall.**
+
+- **New: Mall Mapper v0.1.0**, suggested from R2. It adds the stores of a mall as Point places:
+  - **Mall:** select the mall's place to copy its name and address to every store.
+  - **Entrances:** name each mall entrance and click it on the map. They can also be added to the mall's own place as named entry points; existing ones are kept.
+  - **Stores:** paste one store per line, or a spreadsheet with Store, Category, Entrance, Unit, Phone, Website, Lat, Lon. Only the store name is needed.
+  - **Placing:** click the map once per store; rows with Lat and Lon need no click. Each place is named "Store - Mall", with its entry point at its entrance.
+  - A store already on the map near the mall is skipped. A store with no category waits until you pick one. Placing pauses at a cap of unsaved edits (default 80), and nothing is saved for you.
+  - Colour-coded lines on the map join each store to its entrance, and the list of entrances and their stores can be copied.
+- **Rank Script Guide (Canada) v0.2.3:** lists Mall Mapper.
+- No changes to the other tools: RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, PLR U-turn Tester v0.1.0, Traffic Watch v0.3.0.
+
 ## 1.11.0 — 2026-12-08
 
 **Rank locks become rank suggestions, and a new tool tests parking lot U-turns.**
