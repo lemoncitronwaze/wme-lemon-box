@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name        WME Lemon Box
 // @namespace   https://greasyfork.org/users/wme-lemon-box
-// @version     1.11.0
-// @description LemonCitron's WME tools in one sidebar tab, each marked with the editor rank it suits: Rank Script Guide (Canada) v0.2.2, RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, PLR U-turn Tester v0.1.0, Traffic Watch v0.3.0. Never saves on its own.
+// @version     1.12.0
+// @description LemonCitron's WME tools in one sidebar tab, each marked with the editor rank it suits: Rank Script Guide (Canada) v0.2.3, Mall Mapper v0.1.0, RPP Lock Harmonizer v0.11.0, RA to Standard Road v0.2.0, Route Callouts v0.3.1, PLR U-turn Tester v0.1.0, Traffic Watch v0.3.0. Never saves on its own.
 // @homepageURL https://github.com/lemoncitronwaze/wme-lemon-box
 // @updateURL   https://raw.githubusercontent.com/lemoncitronwaze/wme-lemon-box/main/wme-lemon-box.user.js
 // @downloadURL https://raw.githubusercontent.com/lemoncitronwaze/wme-lemon-box/main/wme-lemon-box.user.js
@@ -17,9 +17,10 @@
 // @run-at      document-end
 // ==/UserScript==
 
-/* WME Lemon Box v1.11.0 — built 2026-12-08 by build-toolbox.mjs. Do not edit by hand:
+/* WME Lemon Box v1.12.0 — built 2026-12-31 by build-toolbox.mjs. Do not edit by hand:
  * edit the standalone script, then rebuild. Contents (suggested from):
- *   - Rank Script Guide (Canada) v0.2.2  R1+  (wme-rank-script-guide.user.js)
+ *   - Rank Script Guide (Canada) v0.2.3  R1+  (wme-rank-script-guide.user.js)
+ *   - Mall Mapper v0.1.0  R2+  (wme-mall-mapper.user.js)
  *   - RPP Lock Harmonizer v0.11.0  R3+  (wme-rpp-lock-harmonizer.user.js)
  *   - RA to Standard Road v0.2.0  R3+  (wme-ra-to-standard-road.user.js)
  *   - Route Callouts v0.3.1  R4+  (wme-route-callouts.user.js)
@@ -36,9 +37,9 @@ const LEMONBOX = (function () {
   'use strict';
   const TB_ID = 'wme-lemon-box';
   const TB_NAME = 'Lemon Box';
-  const TB_VERSION = '1.11.0';
+  const TB_VERSION = '1.12.0';
   const FOCUS = {"1":"segments","2":"places","3":"solving URs, and how segments and places fit together","4":"routing"};
-  const MODULES = [{"id":"wme-rank-script-guide","name":"Rank Script Guide (Canada)","version":"0.2.2","minRank":1,"what":"This guide. In Lemon Box it also sets the rank each Lemon Box tool is suggested for"},{"id":"wme-rpp-lock-harmonizer","name":"RPP Lock Harmonizer","version":"0.11.0","minRank":3,"what":"Uplocks RPPs to L3 (Canadian standard) and finds RPPs with no entry point, adding one on the address street (within 50 m by default). You cannot lock above your own rank, so R3 minimum"},{"id":"wme-ra-to-standard-road","name":"RA to Standard Road","version":"0.2.0","minRank":3,"what":"Converts a roundabout to standard roads; turn-restricted segments must be L3"},{"id":"wme-route-callouts","name":"Route Callouts","version":"0.3.1","minRank":4,"what":"Checks turn instructions and announcement distances. Read-only"},{"id":"wme-plr-uturn-tester","name":"PLR U-turn Tester","version":"0.1.0","minRank":4,"what":"Estimates how much time a U-turn at the end of a parking lot road would save over the way around the lot, to decide whether it is worth mapping. Read-only"},{"id":"wme-traffic-watch","name":"Traffic Watch","version":"0.3.0","minRank":4,"what":"Live traffic at a complex intersection, to judge whether a junction box is needed"}];
+  const MODULES = [{"id":"wme-rank-script-guide","name":"Rank Script Guide (Canada)","version":"0.2.3","minRank":1,"what":"This guide. In Lemon Box it also sets the rank each Lemon Box tool is suggested for"},{"id":"wme-mall-mapper","name":"Mall Mapper","version":"0.1.0","minRank":2,"what":"Adds the stores of a mall as places from a pasted list, one map click each, with an entry point at the right mall entrance"},{"id":"wme-rpp-lock-harmonizer","name":"RPP Lock Harmonizer","version":"0.11.0","minRank":3,"what":"Uplocks RPPs to L3 (Canadian standard) and finds RPPs with no entry point, adding one on the address street (within 50 m by default). You cannot lock above your own rank, so R3 minimum"},{"id":"wme-ra-to-standard-road","name":"RA to Standard Road","version":"0.2.0","minRank":3,"what":"Converts a roundabout to standard roads; turn-restricted segments must be L3"},{"id":"wme-route-callouts","name":"Route Callouts","version":"0.3.1","minRank":4,"what":"Checks turn instructions and announcement distances. Read-only"},{"id":"wme-plr-uturn-tester","name":"PLR U-turn Tester","version":"0.1.0","minRank":4,"what":"Estimates how much time a U-turn at the end of a parking lot road would save over the way around the lot, to decide whether it is worth mapping. Read-only"},{"id":"wme-traffic-watch","name":"Traffic Watch","version":"0.3.0","minRank":4,"what":"Live traffic at a complex intersection, to judge whether a junction box is needed"}];
   const OPEN_KEY = 'wme-lemon-box-open';
   const VIEW_KEY = 'wme-lemon-box-view-as';
   // The page's own window. With any @grant, Tampermonkey's `window` is a sandbox wrapper.
@@ -194,11 +195,12 @@ const LEMONBOX = (function () {
 })();
 
 // ═════════════════════════════════════════════════════════════════════════════════════════════
-// TOOL: Rank Script Guide (Canada) v0.2.2 (suggested from R1) — verbatim from wme-rank-script-guide.user.js (header removed)
+// TOOL: Rank Script Guide (Canada) v0.2.3 (suggested from R1) — verbatim from wme-rank-script-guide.user.js (header removed)
 // ═════════════════════════════════════════════════════════════════════════════════════════════
 LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
-/* How it works (v0.2.2)
+/* How it works (v0.2.3)
+ * v0.2.3: lists Mall Mapper (R2, places).
  * v0.2.2: Lemon Box no longer locks tools. The "Yours" r below is now the rank each Lemon Box
  *         tool is SUGGESTED for: every tool runs, and one above your rank shows a note saying it
  *         may not be much use yet. Mentoring focus per rank (RANK_FOCUS: R1 segments, R2 places,
@@ -234,7 +236,7 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
   const SCRIPT_ID = 'wme-rank-script-guide';
   const SCRIPT_NAME = 'Rank Script Guide (Canada)';
-  const VERSION = '0.2.2';
+  const VERSION = '0.2.3';
   const LEMONBOX_VIEW_KEY = 'wme-lemon-box-view-as'; // set by Lemon Box's "View as"
   const DATA_AS_OF = '2026-12-03';
   const SETTINGS_KEY = 'wme-rank-script-guide-settings';
@@ -345,6 +347,8 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
       what: 'Checks Google links on places' },
     { id: 'gis', r: 2, name: 'WME Geometries / WME GIS Layers', status: 'active', bulk: true,
       what: 'Overlay KML/GPX/GeoJSON files or municipal GIS data as a reference (Canadian GIS coverage not checked)' },
+    { id: 'mallmapper', r: 2, name: 'Mall Mapper', status: 'yours', bulk: true,
+      what: 'Adds the stores of a mall as places from a pasted list, one map click each, with an entry point at the right mall entrance' },
     // R3
     { id: 'closures', r: 3, name: 'WME Closures Toolkit', status: 'active',
       what: 'Recurring and queued road closures' },
@@ -612,6 +616,583 @@ LEMONBOX.run("wme-rank-script-guide", function (window, unsafeWindow) {
 
       ui = { who, rankBtns, body };
       renderRank();
+    }
+
+    const start = () => buildTab().catch(e => console.error(`${SCRIPT_NAME}: could not build tab`, e));
+    if (sdk.State.isReady && sdk.State.isReady()) start();
+    else sdk.Events.once({ eventName: 'wme-ready' }).then(start);
+  }
+
+  (function waitForSdk() {
+    if (window.SDK_INITIALIZED) window.SDK_INITIALIZED.then(init);
+    else setTimeout(waitForSdk, 250);
+  })();
+})();
+});
+
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+// TOOL: Mall Mapper v0.1.0 (suggested from R2) — verbatim from wme-mall-mapper.user.js (header removed)
+// ═════════════════════════════════════════════════════════════════════════════════════════════
+LEMONBOX.run("wme-mall-mapper", function (window, unsafeWindow) {
+
+/* How it works (v0.1.0)
+ * 1. Mall: select the mall's own place in WME and click "Use selected place". Its name and address
+ *    are copied to every store. (No mall place yet? Type the name; stores then get no address.)
+ * 2. Entrances: name each mall entrance and click it on the map, beside the lot road drivers use.
+ * 3. Stores: paste a list, one store per line. Columns: Store, Category, Entrance, Unit, Phone,
+ *    Website, Lat, Lon. Only Store is needed. Tabs (copied from a spreadsheet) or commas both work,
+ *    and a header row may put the columns in any order.
+ * 4. Place stores: click the map where each store is. Rows that have Lat and Lon need no click.
+ *
+ * Each store becomes a Point place (official WME SDK, addVenue) with:
+ *   - name "Store - Mall" (Canadian Places page: specific name first, hyphen, then the area name),
+ *   - one entry point, named after the entrance and placed at it. The entrance is the one in the
+ *     list, or else the closest one to the store in a straight line (a guess: check it),
+ *   - the mall's street and house number, the phone and website, and "Unit n" as the description.
+ * Categories come from the list, or are guessed from the name. A store with no category is never
+ * added until one is picked.
+ *
+ * Not added twice: a store is skipped when a loaded place with the same name (with or without
+ * " - Mall") is within 300 m of the mall. "Add anyway" overrides that for one store. What is "on the
+ * map" is always read from WME, never remembered, so undo and reload cannot make it wrong. That
+ * needs the places to be loaded, so placing only starts with the mall on screen at zoom 17 or more.
+ *
+ * Each store is about 4 unsaved edits. Placing pauses at a cap (default 80 unsaved edits) so you can
+ * check and save. Nothing is ever saved by the script. The list is kept in this browser.
+ */
+
+(function () {
+  'use strict';
+
+  const SCRIPT_ID = 'wme-mall-mapper';
+  const SCRIPT_NAME = 'Mall Mapper';
+  const VERSION = '0.1.0';
+  const DATA_KEY = 'wme-mall-mapper-data';
+  const LAYER = 'wme_mall_mapper';
+  const MIN_ZOOM = 17;
+  const NEAR_M = 300;
+  const EDITS_PER_STORE = 4;
+  const COLORS = ['#d93025', '#1a73e8', '#188038', '#9334e6', '#e8710a', '#00838f', '#c2185b', '#5d4037'];
+
+  /* ENGINE START (no WME dependencies, so it can be tested on its own) */
+  const Engine = (() => {
+    const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/&/g, ' and ').replace(/['’`.]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+    function dist(a, b) {
+      const kx = 111320 * Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180);
+      return Math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * 110540);
+    }
+    // A point standing for a place: the point itself, or the middle of an area's bounding box.
+    function centre(g) {
+      if (!g) return null;
+      if (g.type === 'Point') return g.coordinates;
+      const ring = g.coordinates[0], xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
+      return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    }
+
+    const COLS = ['name', 'category', 'entrance', 'unit', 'phone', 'url', 'lat', 'lon'];
+    const HEADERS = {
+      store: 'name', name: 'name', 'store name': 'name', category: 'category', type: 'category',
+      entrance: 'entrance', exit: 'entrance', door: 'entrance', unit: 'unit', suite: 'unit',
+      phone: 'phone', telephone: 'phone', website: 'url', url: 'url', web: 'url',
+      lat: 'lat', latitude: 'lat', lon: 'lon', lng: 'lon', long: 'lon', longitude: 'lon',
+    };
+    function splitLine(line, sep) {
+      const out = [];
+      let cur = '', q = false;
+      for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (q) {
+          if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+          else if (c === '"') q = false;
+          else cur += c;
+        } else if (c === '"' && !cur.trim()) { q = true; cur = ''; }
+        else if (c === sep) { out.push(cur.trim()); cur = ''; }
+        else cur += c;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+    function parseList(text) {
+      const lines = String(text || '').split(/\r?\n/).filter(l => l.trim());
+      const sep = lines.some(l => l.includes('\t')) ? '\t' : ',';
+      let cols = COLS;
+      const problems = [], rows = [];
+      lines.forEach((line, i) => {
+        const cells = splitLine(line, sep);
+        if (i === 0) {
+          const h = cells.map(c => HEADERS[norm(c)] || null);
+          if (h.includes('name') && (cells.length === 1 || h.filter(Boolean).length > 1)) { cols = h; return; }
+        }
+        const r = {};
+        cols.forEach((k, j) => { if (k && cells[j]) r[k] = cells[j]; });
+        if (!r.name) { problems.push(`Line ${i + 1} has no store name.`); return; }
+        const s = { name: r.name, category: r.category || '', entrance: r.entrance || '', unit: r.unit || '', phone: r.phone || '', url: r.url || '', at: null };
+        if (r.lat || r.lon) {
+          const la = Number(r.lat), lo = Number(r.lon);
+          if (r.lat && r.lon && Math.abs(la) <= 90 && Math.abs(lo) <= 180) s.at = [lo, la];
+          else problems.push(`${r.name}: Lat / Lon not readable, so it needs a click.`);
+        }
+        rows.push(s);
+      });
+      return { rows, problems };
+    }
+
+    // Category guesses, first match wins. Tested against the normalized name.
+    const GUESS = [
+      [/\b(tim hortons|starbucks|second cup|cafe|coffee|tea|davidstea|bubble tea|chatime)\b/, 'CAFE'],
+      [/\b(food court)\b/, 'FOOD_COURT'],
+      [/\b(mcdonalds|subway|a and w|wendys|burger king|kfc|taco bell|popeyes|harveys|dairy queen|new york fries|thai express|manchu wok|freshii|mr sub|pizza pizza|jimmy the greek|mary browns)\b/, 'FAST_FOOD'],
+      [/\b(ice cream|gelato|yogurt|baskin robbins)\b/, 'ICE_CREAM'],
+      [/\b(bakery|bread|cinnabon|cobs|pretzels?)\b/, 'BAKERY'],
+      [/\b(restaurant|sushi|grill|pizza|pizzeria|shawarma|noodles?|bistro|kitchen|diner|pho)\b/, 'RESTAURANT'],
+      [/\b(pub|bar)\b/, 'BAR'],
+      [/\b(shoppers drug mart|rexall|pharmasave|pharmacy|drug mart|guardian|ida)\b/, 'PHARMACY'],
+      [/\b(td|rbc|cibc|scotiabank|bmo|bank|credit union|tangerine|national bank)\b/, 'BANK_FINANCIAL'],
+      [/\b(metro|loblaws|sobeys|freshco|no frills|food basics|farm boy|longos|grocery|supermarket|foodland)\b/, 'SUPERMARKET_GROCERY'],
+      [/\b(rogers|bell|telus|fido|koodo|virgin plus|freedom mobile|wow mobile|wireless|tbooth|cell|mobile)\b/, 'TELECOM'],
+      [/\b(best buy|the source|electronics|apple|ebgames|eb games|gamestop)\b/, 'ELECTRONICS'],
+      [/\b(walmart|hudsons bay|giant tiger|winners|dollarama|dollar tree)\b/, 'DEPARTMENT_STORE'],
+      [/\b(canadian tire|home hardware|rona|hardware|home depot|lowes)\b/, 'HARDWARE_STORE'],
+      [/\b(sport chek|sports experts|sports?|golf town)\b/, 'SPORTING_GOODS'],
+      [/\b(indigo|chapters|coles|books?|bookstore)\b/, 'BOOKSTORE'],
+      [/\b(peoples|michael hill|pandora|charm diamond|jewell?ers|jewell?e?ry|swarovski)\b/, 'JEWELRY'],
+      [/\b(optical|lenscrafters|eyewear|vision|salon|hair|nails?|spa|barbers?|barbershop|sephora|bath and body works|the body shop|beauty|first choice haircutters)\b/, 'PERSONAL_CARE'],
+      [/\b(dental|dentist|clinic|medical|physio|physiotherapy|doctors?|lifelabs|dynacare)\b/, 'DOCTOR_CLINIC'],
+      [/\b(goodlife|fit4less|gym|fitness)\b/, 'GYM_FITNESS'],
+      [/\b(petsmart|pet valu|pets?|veterinary)\b/, 'PET_STORE_VETERINARIAN_SERVICES'],
+      [/\b(toys?|mastermind|build a bear)\b/, 'TOY_STORE'],
+      [/\b(florist|flowers?)\b/, 'FLOWERS'],
+      [/\b(hallmark|gifts?|carlton cards|cards)\b/, 'GIFTS'],
+      [/\b(cineplex|cinemas?|landmark cinemas|movies?)\b/, 'MOVIE_THEATER'],
+      [/\b(dry clean(ers?|ing)?|laundry|laundromat)\b/, 'LAUNDRY_DRY_CLEAN'],
+      [/\b(travel|flight centre)\b/, 'TRAVEL_AGENCY'],
+      [/\b(serviceontario|service canada|passport)\b/, 'GOVERNMENT'],
+      [/\b(library)\b/, 'LIBRARY'],
+      [/\b(canada post|post office)\b/, 'POST_OFFICE'],
+      [/\b(michaels|fabricland|crafts?)\b/, 'ARTS_AND_CRAFTS'],
+      [/\b(furniture|structube|leons|the brick|homesense|linen chest|sleep country|bouclair)\b/, 'FURNITURE_HOME_STORE'],
+      [/\b(lcbo|beer store|convenience|international news)\b/, 'CONVENIENCE_STORE'],
+      [/\b(ardene|h and m|old navy|gap|roots|aritzia|garage|dynamite|la vie en rose|la senza|lululemon|marks|foot locker|aldo|spring|softmoc|call it spring|bluenotes|urban planet|reitmans|rickis|moores|suzy shier|eclipse|the childrens place|carters|payless|sketchers|skechers|clothing|fashions?|shoes?|apparel|boutique|lids)\b/, 'FASHION_AND_CLOTHING'],
+    ];
+    function guessCategory(name) {
+      const n = norm(name);
+      for (const [re, id] of GUESS) if (re.test(n)) return id;
+      return '';
+    }
+    // cats: [{ id, label }]. Accepts a WME id or the name WME shows.
+    function findCategory(text, cats) {
+      const n = norm(text);
+      if (!n) return '';
+      const c = cats.find(x => norm(x.id) === n || norm(x.label) === n);
+      return c ? c.id : '';
+    }
+
+    const fullName = (store, mall, suffix) => {
+      const m = String(mall || '').trim();
+      return suffix && m && !norm(store).endsWith(norm(m)) ? `${store} - ${m}` : store;
+    };
+    // Do an existing place's name and a store in the list mean the same shop?
+    function sameStore(placeName, store, mall) {
+      const p = norm(placeName), s = norm(store), m = norm(mall);
+      return !!p && !!s && (p === s || (!!m && p === `${s} ${m}`));
+    }
+    function nearest(p, entrances) {
+      let best = null, bd = Infinity;
+      for (const e of entrances) { const d = dist(p, e.at); if (d < bd) { bd = d; best = e; } }
+      return best;
+    }
+    const findEntrance = (name, entrances) => entrances.find(e => norm(e.name) === norm(name)) || null;
+
+    return { norm, dist, centre, parseList, guessCategory, findCategory, fullName, sameStore, nearest, findEntrance };
+  })();
+  /* ENGINE END */
+
+  function init() {
+    const sdk = window.getWmeSdk({ scriptId: SCRIPT_ID, scriptName: SCRIPT_NAME });
+    const V = sdk.DataModel.Venues;
+    let ui = {};
+    let cats = [];
+    let run = null;      // the current "click the map" job; replaced or cleared to cancel it
+    let layerOk = false;
+
+    // ---------- saved list ----------
+    const EMPTY = () => ({ mall: { name: '', venueId: null, streetId: null, houseNumber: '', address: '', at: null }, entrances: [], stores: [], suffix: true, lock: '', cap: 80 });
+    let data = EMPTY();
+    try {
+      const d = JSON.parse(localStorage.getItem(DATA_KEY) || 'null');
+      if (d && d.mall && Array.isArray(d.entrances) && Array.isArray(d.stores)) data = Object.assign(EMPTY(), d);
+    } catch (e) { /* start empty */ }
+    const save = () => { try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) { /* */ } };
+
+    // ---------- small helpers ----------
+    function el(tag, props, ...kids) {
+      const n = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (k === 'style') n.style.cssText = v;
+        else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+        else n[k] = v;
+      }
+      n.append(...kids.filter(k => k !== null && k !== undefined));
+      return n;
+    }
+    const btn = (text, onclick, title) => el('button', { type: 'button', className: 'waze-btn waze-btn-small waze-btn-white', textContent: text, onclick, title: title || '' });
+    const setStatus = (t, bad) => { ui.status.textContent = t; ui.status.style.color = bad ? '#a50e0e' : ''; };
+    const log = t => ui.log.prepend(el('div', {}, t));
+    const unsaved = () => { try { return sdk.Editing.getUnsavedChangesCount(); } catch (e) { return 0; } };
+    const section = () => (ui.status ? ui.status.closest('details') : null);
+
+    function userRank() {
+      try { const i = sdk.State.getUserInfo(); if (i && typeof i.rank === 'number') return i.rank; } catch (e) { /* */ }
+      return 0;
+    }
+    function loadCategories() {
+      let subs = [];
+      try { subs = V.getVenueSubCategories(); } catch (e) { console.warn(`${SCRIPT_NAME}: could not read categories`, e); }
+      cats = subs.map(c => ({ id: c.subCategoryId, label: c.localizedName || c.subCategoryId }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+      cats.unshift({ id: 'SHOPPING_AND_SERVICES', label: 'Shopping and services (general)' });
+    }
+    // Turn the category text from the list into an id WME knows, or guess one from the name.
+    function resolveCategory(s) {
+      if (s.category) return Engine.findCategory(s.category, cats);
+      if (s.noGuess) return ''; // the list named a category WME does not have: ask, do not guess
+      const g = Engine.guessCategory(s.name);
+      return cats.some(c => c.id === g) ? g : '';
+    }
+
+    // ---------- what is on the map ----------
+    const mallCentre = () => data.mall.at
+      || (data.entrances.length ? Engine.centre({ type: 'Polygon', coordinates: [data.entrances.map(e => e.at)] }) : null);
+    function nearbyPlaces() {
+      const c = mallCentre();
+      let all = [];
+      try { all = V.getAll(); } catch (e) { /* */ }
+      return all.filter(v => {
+        if (!v.geometry || v.isResidential || String(v.id) === String(data.mall.venueId)) return false;
+        return !c || Engine.dist(c, Engine.centre(v.geometry)) <= NEAR_M;
+      });
+    }
+    const matchIn = (s, places) => places.find(v => [v.name, ...(v.aliases || [])].some(n => Engine.sameStore(n, s.name, data.mall.name))) || null;
+    const entranceFor = (s, at) => (s.entrance ? Engine.findEntrance(s.entrance, data.entrances) : (at ? Engine.nearest(at, data.entrances) : null));
+
+    // Can we trust "not on the map yet"? Only if the mall is on screen and zoomed in.
+    function viewProblem() {
+      try {
+        if (sdk.Map.getZoomLevel() < MIN_ZOOM) return `Zoom in to level ${MIN_ZOOM} or closer first, so WME loads the places already there.`;
+        const c = mallCentre(), x = sdk.Map.getMapExtent();
+        if (c && (c[0] < x[0] || c[0] > x[2] || c[1] < x[1] || c[1] > x[3])) return 'Move the map to the mall first, so WME loads the places already there.';
+      } catch (e) { return `Could not read the map view: ${e.message}`; }
+      return '';
+    }
+
+    // ---------- create one store ----------
+    function createStore(s, at) {
+      const problems = [];
+      const step = (what, fn) => { try { fn(); } catch (e) { problems.push(`${what}: ${e.message || e}`); } };
+      let id;
+      try { id = String(V.addVenue({ category: resolveCategory(s), geometry: { type: 'Point', coordinates: at } })); }
+      catch (e) { log(`✗ ${s.name}: not added (${e.message || e})`); return false; }
+      const upd = { venueId: id, name: Engine.fullName(s.name, data.mall.name, data.suffix) };
+      if (s.phone) upd.phone = s.phone;
+      if (s.url) upd.url = s.url;
+      if (s.unit) upd.description = `Unit ${s.unit.replace(/^(unit|suite|#)\s*/i, '')}`;
+      if (data.lock !== '') upd.lockRank = Math.min(Number(data.lock), userRank());
+      step('details', () => V.updateVenue(upd));
+      if (data.mall.streetId !== null) {
+        const addressData = { streetId: data.mall.streetId };
+        if (data.mall.houseNumber) addressData.houseNumber = data.mall.houseNumber;
+        step('address', () => V.updateAddress({ venueId: id, addressData }));
+      }
+      const e = entranceFor(s, at);
+      if (e) {
+        step('entry point', () => V.replaceNavigationPoints({
+          venueId: id,
+          navigationPoints: [{ point: { type: 'Point', coordinates: e.at }, name: e.name, isEntry: true, isExit: true, isPrimary: true }],
+        }));
+      } else problems.push(s.entrance ? `no entrance called "${s.entrance}", so no entry point was set` : 'no entrances marked, so no entry point was set');
+      s.addAnyway = false;
+      log(`${problems.length ? '⚠' : '✓'} ${s.name}${e ? ` → ${e.name}` : ''}${problems.length ? ` (added, but ${problems.join('; ')})` : ''}`);
+      return true;
+    }
+
+    // ---------- clicking the map ----------
+    function stop(msg) {
+      if (run) run = null;
+      ui.stop.style.display = ui.skip.style.display = 'none';
+      if (msg) setStatus(msg);
+    }
+    async function clickPoint(job) {
+      try {
+        const p = await sdk.Map.drawPoint();
+        return run === job && p && p.coordinates ? p.coordinates.slice(0, 2) : null;
+      } catch (e) {
+        if (run === job) stop('Stopped: the map click was cancelled.');
+        return null;
+      }
+    }
+
+    async function addEntrance() {
+      const name = ui.entName.value.trim();
+      if (!name) return setStatus('Type a name for the entrance first, for example "North entrance".', true);
+      const old = Engine.findEntrance(name, data.entrances);
+      const job = run = {};
+      ui.skip.style.display = 'none';
+      ui.stop.style.display = '';
+      setStatus(`Click the map at "${name}", beside the lot road drivers use.${old ? ' This moves the one already marked.' : ''}`);
+      const at = await clickPoint(job);
+      if (!at) return;
+      if (old) old.at = at; else data.entrances.push({ name, at });
+      ui.entName.value = '';
+      save();
+      stop(`"${name}" marked.`);
+      render();
+    }
+
+    async function place(list) {
+      if (!data.mall.name.trim()) return setStatus('Set the mall first (step 1).', true);
+      const vp = viewProblem();
+      if (vp) return setStatus(vp, true);
+      const places = nearbyPlaces();
+      const todo = list.filter(s => s.addAnyway || !matchIn(s, places));
+      const noCat = todo.filter(s => !resolveCategory(s));
+      // Rows with coordinates first: they need no click.
+      const queue = todo.filter(s => resolveCategory(s)).sort((a, b) => (b.at ? 1 : 0) - (a.at ? 1 : 0));
+      const left = noCat.length ? ` ${noCat.length} still need${noCat.length === 1 ? 's' : ''} a category.` : '';
+      if (!queue.length) return setStatus(`Nothing to place.${left}`, !!noCat.length);
+      const job = run = {};
+      let i = 0, added = 0;
+      const finish = () => { stop(`${added} added, not saved yet. Check them, then save in WME.${left}`); render(); };
+      const ask = () => setStatus(`Click the map where "${queue[i].name}" is. (${i + 1} of ${queue.length})`);
+      ui.stop.style.display = ui.skip.style.display = '';
+      ui.skip.onclick = () => { if (run !== job) return; i++; if (i < queue.length) ask(); else finish(); };
+      while (run === job && i < queue.length) {
+        if (unsaved() + EDITS_PER_STORE > data.cap) {
+          stop(`Paused at ${unsaved()} unsaved edits (cap ${data.cap}). Check and save in WME, then click Place stores to carry on.`);
+          render();
+          return;
+        }
+        let at = queue[i].at;
+        if (!at) {
+          ask();
+          at = await clickPoint(job);
+          if (!at || run !== job) return;
+        }
+        if (createStore(queue[i], at)) added++;
+        i++;
+        render();
+      }
+      if (run === job) finish();
+    }
+
+    // ---------- the mall's own place ----------
+    function useSelected() {
+      let sel = null;
+      try { sel = sdk.Editing.getSelection(); } catch (e) { /* */ }
+      if (!sel || sel.objectType !== 'venue' || !sel.ids || sel.ids.length !== 1) return setStatus('Select the mall\'s place on the map first (just that one).', true);
+      const v = V.getById({ venueId: String(sel.ids[0]) });
+      if (!v) return setStatus('WME has not loaded that place. Try again.', true);
+      let a = null;
+      try { a = V.getAddress({ venueId: String(v.id) }); } catch (e) { /* */ }
+      const street = a && a.street;
+      data.mall = {
+        name: v.name || '', venueId: String(v.id), at: Engine.centre(v.geometry),
+        streetId: street && street.id !== undefined ? street.id : null,
+        houseNumber: (a && a.houseNumber) || '',
+        address: street ? [[a.houseNumber, street.name].filter(Boolean).join(' '), a.city && a.city.name].filter(Boolean).join(', ') : '',
+      };
+      save();
+      render();
+      setStatus(street ? 'Mall set.' : 'Mall set, but it has no street, so stores will get no address. Fix the mall\'s address and click again.', !street);
+    }
+    // Put the named entrances on the mall's own place too. Its existing entry points are kept.
+    function entrancesToMall() {
+      const v = data.mall.venueId && V.getById({ venueId: data.mall.venueId });
+      if (!v) return setStatus('Set the mall from its place first (step 1), with it on screen.', true);
+      const cur = v.navigationPoints || [];
+      const add = data.entrances.filter(e => !cur.some(n => n.point && (Engine.dist(n.point.coordinates, e.at) < 3 || Engine.norm(n.name) === Engine.norm(e.name))));
+      if (!add.length) return setStatus('The mall already has an entry point for every entrance marked here.');
+      const pts = [...cur, ...add.map((e, i) => ({
+        point: { type: 'Point', coordinates: e.at }, name: e.name, isEntry: true, isExit: true,
+        isPrimary: i === 0 && !cur.some(n => n.isPrimary),
+      }))];
+      try { V.replaceNavigationPoints({ venueId: data.mall.venueId, navigationPoints: pts }); setStatus(`${add.length} entry point${add.length === 1 ? '' : 's'} added to the mall, not saved yet.`); }
+      catch (e) { setStatus(`Could not add them: ${e.message || e}`, true); }
+    }
+
+    // ---------- list ----------
+    function loadList() {
+      const { rows, problems } = Engine.parseList(ui.paste.value);
+      let added = 0, updated = 0;
+      for (const r of rows) {
+        const cat = r.category && !Engine.findCategory(r.category, cats);
+        if (cat) { problems.push(`${r.name}: WME has no category "${r.category}". Pick one.`); r.category = ''; r.noGuess = true; }
+        // The same store twice in one mall is rare; the later line wins unless the unit differs.
+        const old = data.stores.find(s => Engine.norm(s.name) === Engine.norm(r.name) && (!s.unit || !r.unit || s.unit === r.unit));
+        if (old) { for (const k of Object.keys(r)) if (r[k]) old[k] = r[k]; updated++; } else { data.stores.push(r); added++; }
+      }
+      const unknown = [...new Set(rows.map(r => r.entrance).filter(n => n && !Engine.findEntrance(n, data.entrances)))];
+      if (unknown.length) problems.push(`Entrances to mark in step 2: ${unknown.join(', ')}.`);
+      save();
+      if (rows.length) ui.paste.value = '';
+      problems.reverse().forEach(p => log(`⚠ ${p}`));
+      setStatus(rows.length ? `${added} added to the list${updated ? `, ${updated} updated` : ''}.` : 'Paste a list first.', !rows.length);
+      render();
+    }
+
+    // Where each listed store is now: [{ s, venue, entrance }].
+    function survey() {
+      const places = nearbyPlaces();
+      return data.stores.map(s => {
+        const venue = matchIn(s, places);
+        const at = venue ? Engine.centre(venue.geometry) : s.at;
+        return { s, venue, at, entrance: entranceFor(s, at) };
+      });
+    }
+    async function copy(text, what) {
+      try { await navigator.clipboard.writeText(text); setStatus(`${what} copied.`); }
+      catch (e) { ui.paste.value = text; setStatus('The browser blocked copying, so it is in the list box instead.', true); }
+    }
+    function directoryText() {
+      const rows = survey(), out = [`${data.mall.name || 'Mall'}: which entrance for which store`];
+      for (const e of data.entrances) out.push('', `${e.name}:`, ...rows.filter(r => r.entrance === e).map(r => `- ${r.s.name}${r.s.unit ? ` (${r.s.unit})` : ''}`));
+      const rest = rows.filter(r => !r.entrance);
+      if (rest.length) out.push('', 'No entrance yet:', ...rest.map(r => `- ${r.s.name}`));
+      return out.join('\n');
+    }
+    function tableText() {
+      const clean = x => String(x === null || x === undefined ? '' : x).replace(/[\t\r\n]+/g, ' ');
+      return [['Store', 'Category', 'Entrance', 'Unit', 'Phone', 'Website', 'Lat', 'Lon'],
+        ...survey().map(({ s, at, entrance }) => [s.name, resolveCategory(s), entrance ? entrance.name : s.entrance, s.unit, s.phone, s.url, at ? at[1].toFixed(6) : '', at ? at[0].toFixed(6) : ''])]
+        .map(r => r.map(clean).join('\t')).join('\n');
+    }
+
+    // ---------- map drawing: entrances, and a line from each store to its entrance ----------
+    function draw(rows) {
+      if (layerOk) {
+        try { sdk.Map.removeAllFeaturesFromLayer({ layerName: LAYER }); } catch (e) { /* */ }
+      }
+      const d = section();
+      if ((d && !d.open) || !data.entrances.length) return;
+      if (!layerOk) {
+        const get = k => ({ feature }) => (feature && feature.properties && feature.properties[k]) || '';
+        try {
+          sdk.Map.addLayer({
+            layerName: LAYER,
+            styleContext: { getLabel: get('label'), getColor: get('color') },
+            styleRules: [
+              { predicate: p => p.kind === 'line', style: { strokeColor: '${getColor}', strokeWidth: 2, strokeOpacity: 0.8, strokeDashstyle: 'dash' } },
+              { predicate: p => p.kind === 'door', style: { pointRadius: 7, fillColor: '${getColor}', fillOpacity: 1, strokeColor: '#fff', strokeWidth: 2, label: '${getLabel}', labelYOffset: 16, fontColor: '${getColor}', fontSize: '12px', fontWeight: 'bold', labelOutlineColor: '#fff', labelOutlineWidth: 3 } },
+            ],
+          });
+          layerOk = true;
+        } catch (e) { console.warn(`${SCRIPT_NAME}: map layer unavailable`, e); return; }
+      }
+      const color = e => COLORS[data.entrances.indexOf(e) % COLORS.length];
+      const f = [];
+      for (const r of rows) {
+        if (r.venue && r.entrance) f.push({ id: `mm${f.length}`, type: 'Feature', geometry: { type: 'LineString', coordinates: [r.at, r.entrance.at] }, properties: { kind: 'line', color: color(r.entrance) } });
+      }
+      for (const e of data.entrances) f.push({ id: `mm${f.length}`, type: 'Feature', geometry: { type: 'Point', coordinates: e.at }, properties: { kind: 'door', label: e.name, color: color(e) } });
+      try { sdk.Map.addFeaturesToLayer({ layerName: LAYER, features: f }); } catch (e) { console.warn(`${SCRIPT_NAME}: could not draw`, e); }
+      // Let clicks through to WME's own places underneath.
+      setTimeout(() => {
+        try {
+          const n = sdk.Map.getFeatureDomElement({ layerName: LAYER, featureId: f[0].id });
+          const div = n && n.closest('.olLayerDiv');
+          for (const x of [n, n && n.ownerSVGElement, div]) if (x && x.style) x.style.pointerEvents = 'none';
+        } catch (e) { /* */ }
+      }, 0);
+    }
+
+    // ---------- tab ----------
+    function render() {
+      const m = data.mall;
+      if (document.activeElement !== ui.mallName) ui.mallName.value = m.name;
+      ui.mallAddr.textContent = m.address ? `Address for every store: ${m.address}` : 'No address yet: stores will be added without one.';
+      ui.ents.replaceChildren(...data.entrances.map((e, i) => el('div', { style: 'display:flex;gap:4px;align-items:center;margin:2px 0' },
+        el('span', { style: `width:10px;height:10px;border-radius:50%;background:${COLORS[i % COLORS.length]}` }),
+        el('span', { style: 'flex:1' }, e.name),
+        btn('✕', () => { data.entrances.splice(i, 1); save(); render(); }, `Remove ${e.name} from this list`))));
+
+      const rows = survey();
+      const onMap = rows.filter(r => r.venue).length;
+      ui.count.textContent = data.stores.length ? `${data.stores.length} stores: ${onMap} on the map, ${data.stores.length - onMap} to place.` : 'No stores yet.';
+      ui.rows.replaceChildren(...rows.map(({ s, venue, entrance }) => {
+        const cat = resolveCategory(s);
+        const catSel = el('select', { style: `flex:1;min-width:0;font-size:11px${cat ? '' : ';border:1px solid #d93025'}`, title: 'Category', onchange: ev => { s.category = ev.target.value; save(); render(); } },
+          el('option', { value: '' }, 'Pick a category…'), ...cats.map(c => el('option', { value: c.id }, c.label)));
+        catSel.value = cat;
+        const known = !s.entrance || Engine.findEntrance(s.entrance, data.entrances);
+        const entSel = el('select', { style: 'flex:1;min-width:0;font-size:11px', title: 'Entrance', onchange: ev => { s.entrance = ev.target.value; save(); render(); } },
+          el('option', { value: '' }, `Closest entrance${!s.entrance && entrance ? ` (${entrance.name})` : ''}`),
+          ...data.entrances.map(e => el('option', { value: e.name }, e.name)),
+          known ? null : el('option', { value: s.entrance }, `${s.entrance} (not marked yet)`));
+        entSel.value = known && s.entrance ? known.name : s.entrance;
+        const acts = venue
+          ? el('label', { style: 'font-size:11px;white-space:nowrap', title: `On the map as "${venue.name}"` }, el('input', { type: 'checkbox', checked: !!s.addAnyway, onchange: ev => { s.addAnyway = ev.target.checked; save(); } }), ' Add anyway')
+          : btn('Place', () => place([s]), `Place only ${s.name}`);
+        return el('div', { className: 'mm-row', style: 'border-top:1px solid #ddd;padding:4px 0' },
+          el('div', { style: 'display:flex;gap:4px;align-items:center' },
+            el('b', { style: 'flex:1;min-width:0;overflow-wrap:anywhere' }, `${venue ? '✓ ' : ''}${s.name}`, s.unit ? el('small', { style: 'font-weight:normal;color:#666' }, ` ${s.unit}`) : null),
+            acts, btn('✕', () => { data.stores.splice(data.stores.indexOf(s), 1); save(); render(); }, `Remove ${s.name} from this list (not from the map)`)),
+          venue ? null : el('div', { style: 'display:flex;gap:4px;margin-top:2px' }, catSel, entSel));
+      }));
+      draw(rows);
+    }
+
+    async function buildTab() {
+      const { tabLabel, tabPane } = await sdk.Sidebar.registerScriptTab();
+      tabLabel.textContent = 'Mall';
+      tabLabel.title = SCRIPT_NAME;
+      loadCategories();
+      const h = t => el('div', { style: 'font-weight:bold;margin:10px 0 4px' }, t);
+      ui = {
+        status: el('div', { style: 'margin:8px 0;font-style:italic' }), log: el('div', { style: 'font-size:11px;max-height:140px;overflow:auto' }),
+        mallName: el('input', { type: 'text', placeholder: 'Mall name', style: 'width:100%', onchange: ev => { data.mall.name = ev.target.value.trim(); save(); render(); } }),
+        mallAddr: el('div', { style: 'font-size:11px;color:#666' }),
+        entName: el('input', { type: 'text', placeholder: 'e.g. North entrance', style: 'flex:1;min-width:0' }),
+        ents: el('div', {}), count: el('div', { style: 'font-size:12px' }), rows: el('div', {}),
+        paste: el('textarea', { rows: 4, style: 'width:100%;font-size:11px', placeholder: 'Store, Category, Entrance, Unit, Phone, Website, Lat, Lon\nOnly the store name is needed. One per line, or paste from a spreadsheet.' }),
+        stop: btn('Stop', () => { stop('Stopped. If the map still waits for a click, press Esc.'); render(); }), skip: btn('Skip this one', () => {}),
+      };
+      ui.stop.style.display = ui.skip.style.display = 'none';
+      const lock = el('select', { onchange: ev => { data.lock = ev.target.value; save(); } }, el('option', { value: '' }, 'WME default'),
+        ...Array.from({ length: userRank() + 1 }, (_, i) => el('option', { value: String(i) }, `L${i + 1}`)));
+      lock.value = data.lock;
+      if (lock.selectedIndex < 0) { data.lock = ''; lock.value = ''; }
+      const cap = el('input', { type: 'number', min: 10, max: 100, value: data.cap, style: 'width:55px', onchange: ev => { data.cap = Math.max(10, Math.min(100, Math.round(Number(ev.target.value)) || 80)); ev.target.value = data.cap; save(); } });
+      const go = btn('Place stores', () => place(data.stores));
+      go.className = 'waze-btn waze-btn-small waze-btn-blue';
+      let sure = 0;
+      const clear = btn('Clear everything', () => {
+        if (Date.now() - sure > 4000) { sure = Date.now(); return setStatus('Click Clear everything again to empty this list. Places on the map stay.', true); }
+        sure = 0; const keep = { suffix: data.suffix, lock: data.lock, cap: data.cap };
+        stop(); data = Object.assign(EMPTY(), keep); save(); ui.log.textContent = ''; setStatus('List cleared.'); render();
+      });
+      tabPane.append(el('div', { style: 'padding:8px;font-size:13px' },
+        el('h4', { style: 'margin:0 0 6px' }, `${SCRIPT_NAME} `, el('small', {}, `v${VERSION}`)),
+        el('div', {}, 'Adds a mall\'s stores as places, each with an entry point at its entrance. You check and save.'),
+        h('1. Mall'), ui.mallName, btn('Use selected place', useSelected, 'Copies the name and address of the place selected on the map'), ui.mallAddr,
+        h('2. Entrances'), el('div', { style: 'display:flex;gap:4px' }, ui.entName, btn('Mark on map', addEntrance)), ui.ents,
+        btn('Add entrances to the mall\'s place', entrancesToMall, 'Adds them as named entry points. Existing ones are kept'),
+        h('3. Stores'), ui.paste, btn('Add to list', loadList), ui.count,
+        h('4. Place'), go, ' ', ui.skip, ' ', ui.stop, ui.status, ui.log, ui.rows,
+        el('div', { style: 'margin-top:8px' }, btn('Copy entrance list', () => copy(directoryText(), 'Entrance list'), 'Which entrance for which store, as text'), ' ', btn('Copy table', () => copy(tableText(), 'Table'), 'Everything, to paste into a spreadsheet')),
+        el('details', { style: 'margin-top:8px' }, el('summary', {}, 'Settings'),
+          el('label', { style: 'display:block' }, el('input', { type: 'checkbox', checked: data.suffix, onchange: ev => { data.suffix = ev.target.checked; save(); } }), ' Name stores "Store - Mall"'),
+          el('label', { style: 'display:block' }, 'Lock new places at ', lock),
+          el('label', { style: 'display:block' }, 'Pause at ', cap, ' unsaved edits'), clear)));
+      const d = section();
+      if (d) d.addEventListener('toggle', () => draw(survey()));
+      // Keep "on the map" right after edits, undo, saves and panning.
+      let t = null;
+      const later = () => { clearTimeout(t); t = setTimeout(() => { if (!ui.rows.contains(document.activeElement)) render(); else draw(survey()); }, 400); };
+      for (const eventName of ['wme-after-edit', 'wme-after-undo', 'wme-save-finished', 'wme-map-data-loaded']) {
+        try { sdk.Events.on({ eventName, eventHandler: later }); } catch (e) { /* */ }
+      }
+      render();
     }
 
     const start = () => buildTab().catch(e => console.error(`${SCRIPT_NAME}: could not build tab`, e));

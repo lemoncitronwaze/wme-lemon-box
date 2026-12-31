@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WME Rank Script Guide (Canada)
 // @namespace    https://greasyfork.org/users/wme-rank-script-guide
-// @version      0.2.2
+// @version      0.2.3
 // @description  Shows which WME scripts fit your editor rank, matched to the Canadian locking standard and the Waze rank ladder. Pick any rank to build a list for a mentee. In Lemon Box, its list also sets the rank each Lemon Box tool is suggested for. Read-only: never edits the map.
 // @match        https://www.waze.com/editor*
 // @match        https://www.waze.com/*/editor*
@@ -12,7 +12,8 @@
 // @run-at       document-end
 // ==/UserScript==
 
-/* How it works (v0.2.2)
+/* How it works (v0.2.3)
+ * v0.2.3: lists Mall Mapper (R2, places).
  * v0.2.2: Lemon Box no longer locks tools. The "Yours" r below is now the rank each Lemon Box
  *         tool is SUGGESTED for: every tool runs, and one above your rank shows a note saying it
  *         may not be much use yet. Mentoring focus per rank (RANK_FOCUS: R1 segments, R2 places,
@@ -48,7 +49,7 @@
 
   const SCRIPT_ID = 'wme-rank-script-guide';
   const SCRIPT_NAME = 'Rank Script Guide (Canada)';
-  const VERSION = '0.2.2';
+  const VERSION = '0.2.3';
   const LEMONBOX_VIEW_KEY = 'wme-lemon-box-view-as'; // set by Lemon Box's "View as"
   const DATA_AS_OF = '2026-12-03';
   const SETTINGS_KEY = 'wme-rank-script-guide-settings';
@@ -159,6 +160,8 @@
       what: 'Checks Google links on places' },
     { id: 'gis', r: 2, name: 'WME Geometries / WME GIS Layers', status: 'active', bulk: true,
       what: 'Overlay KML/GPX/GeoJSON files or municipal GIS data as a reference (Canadian GIS coverage not checked)' },
+    { id: 'mallmapper', r: 2, name: 'Mall Mapper', status: 'yours', bulk: true,
+      what: 'Adds the stores of a mall as places from a pasted list, one map click each, with an entry point at the right mall entrance' },
     // R3
     { id: 'closures', r: 3, name: 'WME Closures Toolkit', status: 'active',
       what: 'Recurring and queued road closures' },
